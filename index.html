@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="StudyFlow: organiza materias y notas, calcula promedios y sincroniza tus datos académicos.">
+  <title>StudyFlow · Rendimiento académico</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="diagnostic.css?v=IA2">
+  <link id="studyflow-auth-css" rel="stylesheet" href="auth.css">
+</head>
+<body>
+  <section id="studyflow-auth-root" class="auth-layout" aria-live="polite">
+    <article class="auth-card auth-loading-card" role="status">
+      <p class="eyebrow">STUDYFLOW</p><h1>Preparando tu espacio</h1><p class="auth-muted">Cargando el acceso…</p>
+    </article>
+    <noscript><p class="auth-message is-error">Activa JavaScript para usar StudyFlow.</p></noscript>
+  </section>
+  <main class="shell" hidden>
+    <header class="hero">
+      <div>
+        <p class="eyebrow">STUDYFLOW</p>
+        <h1>Mi rendimiento académico</h1>
+        <p class="subtitle">Organiza tus materias, registra notas y revisa tu promedio.</p>
+      </div>
+      <div class="hero-actions"><button id="themeToggle" class="button button-secondary" type="button" aria-pressed="false">🌙 Modo oscuro</button><button id="clearSession" class="button button-secondary" type="button">Limpiar sesión</button></div>
+    </header>
+    <nav class="section-nav" aria-label="Accesos rápidos">
+      <a href="#workspace">Materias y notas</a><a href="#averagesSection">Promedios</a>
+      <a href="#diagnosticSection" data-account-nav hidden>Diagnóstico adaptativo</a><a href="#friendsSection" data-account-nav hidden>Amigos</a><a href="#chessSection" data-account-nav hidden>Ajedrez</a><a href="#calendarSection">Calendario</a>
+    </nav>
+    <p id="cloudSyncStatus" class="cloud-sync-status" hidden role="status"></p>
+
+    <section id="summary" class="grid summary-grid" aria-labelledby="summary-title">
+      <article class="card metric-card">
+        <div class="card-heading"><span id="summary-title">Promedio general</span><span class="icon">Σ</span></div>
+        <p id="overallAverage" class="metric">—</p>
+        <p id="gradeCount" class="muted">Sin notas registradas</p>
+      </article>
+      <article class="card metric-card">
+        <div class="card-heading"><span>Meta elegida</span><span class="icon">◎</span></div>
+        <p id="goalDisplay" class="metric">70/100</p>
+      <p class="muted">Meta actual</p>
+      </article>
+      <article id="goalStatus" class="card status-card status-neutral" aria-live="polite">
+        <div class="card-heading"><span>Estado</span><span class="icon">!</span></div>
+        <p id="statusTitle" class="status-title">Añade una nota para empezar.</p>
+        <p id="statusText" class="muted">El aviso aparecerá automáticamente cuando haya un promedio que comparar.</p>
+      </article>
+    </section>
+
+    <section class="card" aria-labelledby="goal-section-title">
+      <div class="section-title-row">
+        <div>
+          <h2 id="goal-section-title">Meta de promedio</h2>
+        </div>
+        <span class="pill">Durante esta sesión</span>
+      </div>
+      <form id="goalForm" class="inline-form">
+        <label for="goal">Promedio mínimo</label>
+        <div class="input-action">
+          <input id="goal" name="goal" type="number" min="0" max="100" step="0.1" value="70" required>
+          <span>/ 100</span>
+          <button class="button" type="submit">Guardar meta</button>
+        </div>
+      </form>
+      <p id="goalError" class="form-error" role="alert" hidden></p>
+    </section>
+
+    <section id="workspace" class="grid workspace-grid">
+      <article class="card" aria-labelledby="subjects-title">
+        <div class="section-title-row">
+          <div>
+            <h2 id="subjects-title">Materias</h2>
+          </div>
+          <span id="subjectCount" class="pill">0</span>
+        </div>
+        <form id="subjectForm" class="stack-form">
+          <label for="subjectName">Nombre de la materia</label>
+          <div class="input-action">
+            <input id="subjectName" name="subjectName" type="text" maxlength="60" placeholder="Ej. Cálculo" required>
+            <button class="button" type="submit">Agregar</button>
+          </div>
+        </form>
+        <p id="subjectError" class="form-error" role="alert" hidden></p>
+        <div id="subjectsList" class="list" aria-live="polite"></div>
+      </article>
+
+      <article class="card" aria-labelledby="grades-title">
+        <div class="section-title-row">
+          <div>
+            <h2 id="grades-title">Notas</h2>
+          </div>
+          <span id="noteCount" class="pill">0</span>
+        </div>
+        <form id="gradeForm" class="stack-form">
+          <label for="gradeSubject">Materia</label>
+          <select id="gradeSubject" name="gradeSubject" required></select>
+          <label for="gradeValue">Nota</label>
+          <div class="input-action">
+            <input id="gradeValue" name="gradeValue" type="number" min="0" max="100" step="0.01" placeholder="0–100" required disabled>
+            <button id="addGrade" class="button" type="submit" disabled>Agregar nota</button>
+          </div>
+          <label for="gradeDate">Fecha</label>
+          <input id="gradeDate" name="gradeDate" type="date" required>
+          <label for="academicYear">Año académico</label>
+          <input id="academicYear" name="academicYear" type="text" minlength="9" maxlength="9" pattern="[0-9]{4}-[0-9]{4}" placeholder="2026-2027" aria-describedby="academicYearHelp" required>
+          <small id="academicYearHelp" class="muted">Usa el período académico de tu institución, por ejemplo 2026-2027.</small>
+          <label for="gradeLabel">Descripción <span class="muted">(opcional)</span></label>
+          <input id="gradeLabel" name="gradeLabel" type="text" maxlength="60" placeholder="Ej. Parcial 1">
+        </form>
+        <p id="gradeError" class="form-error" role="alert" hidden></p>
+        <div id="gradesList" class="list" aria-live="polite"></div>
+      </article>
+    </section>
+
+    <section id="averagesSection" class="card results-section" aria-labelledby="averages-title">
+      <div class="section-title-row">
+        <div>
+          <h2 id="averages-title">Promedio por materia</h2>
+        </div>
+      </div>
+      <div id="averagesTable" class="table-wrap" aria-live="polite"></div>
+      <details class="secondary-report">
+        <summary id="annual-averages-title">Promedio por año académico</summary>
+        <p class="muted">Según las notas de cada período.</p>
+        <div id="annualAveragesTable" class="table-wrap" aria-live="polite"></div>
+      </details>
+    </section>
+
+
+    <section id="diagnosticSection" class="card diagnostic-section" aria-labelledby="diagnosticTitle" hidden>
+      <div class="section-title-row">
+        <div><p class="eyebrow">APRENDE CON EVIDENCIA</p><h2 id="diagnosticTitle">Diagnóstico adaptativo</h2><p class="muted">Un recorrido que cambia contigo.</p></div>
+        <span class="pill">Cálculo · Derivadas</span>
+      </div>
+      <p id="diagnosticStatus" class="diagnostic-status" role="status" hidden></p>
+      <button id="diagnosticRetry" class="button button-secondary" type="button" hidden>Volver a cargar diagnóstico</button>
+      <div id="diagnosticView"></div>
+    </section>
+
+    <section id="friendsSection" class="card friends-section" aria-labelledby="friends-title" hidden>
+      <div class="section-title-row">
+        <div>
+          <p class="eyebrow">COMUNIDAD</p>
+          <h2 id="friends-title">Amigos e intercambio de promedios</h2>
+        </div>
+        <span class="pill">Tú controlas lo que compartes</span>
+      </div>
+      <div class="friends-privacy-box">
+        <label class="friends-privacy-toggle" for="friendsPrivacyToggle">
+          <input id="friendsPrivacyToggle" type="checkbox">
+          <span><strong>Compartir mis promedios</strong><small>Solo amigos aceptados verán tus promedios, nunca tus notas individuales.</small></span>
+        </label>
+        <p id="friendsPrivacyMessage" class="friends-message" role="status" hidden></p>
+      </div>
+      <div class="friends-grid">
+        <article class="friends-panel" aria-labelledby="friends-search-title">
+          <h3 id="friends-search-title">Buscar estudiantes</h3>
+          <form id="friendsSearchForm" class="friends-search-form" novalidate>
+            <label for="friendsSearchUsername">Nombre de usuario</label>
+            <div class="input-action">
+              <input id="friendsSearchUsername" name="username" type="text" minlength="3" maxlength="24" autocomplete="off" placeholder="usuario_estudiante" aria-describedby="friends-search-help" required>
+              <button class="button" type="submit">Buscar</button>
+            </div>
+            <small id="friends-search-help" class="muted">3–24 caracteres: letras minúsculas, números o _.</small>
+          </form>
+          <p id="friendsSearchMessage" class="friends-message" role="status" hidden></p>
+          <div id="friendsSearchResults" class="friends-list" aria-live="polite"></div>
+        </article>
+        <article class="friends-panel" aria-labelledby="friends-requests-title">
+          <h3 id="friends-requests-title">Solicitudes</h3>
+          <p id="friendsRequestsMessage" class="friends-message" role="status" hidden></p>
+          <div id="friendsRequestsList" class="friends-list" aria-live="polite"></div>
+        </article>
+        <article class="friends-panel" aria-labelledby="friends-list-title">
+          <h3 id="friends-list-title">Mis amigos</h3>
+          <p id="friendsListMessage" class="friends-message" role="status" hidden></p>
+          <div id="friendsList" class="friends-list" aria-live="polite"></div>
+        </article>
+        <article class="friends-panel friends-averages-panel" aria-labelledby="sharedAveragesHeading">
+          <h3 id="sharedAveragesHeading">Promedios compartidos</h3>
+          <p id="sharedAveragesMessage" class="friends-message" role="status">Selecciona un amigo para consultar sus promedios.</p>
+          <div id="sharedAveragesTable" class="table-wrap" aria-live="polite"></div>
+        </article>
+      </div>
+    </section>
+
+    
+    <section id="chessSection" class="card chess-section" aria-labelledby="chess-title" tabindex="-1" hidden>
+      <div class="section-title-row">
+        <div><p class="eyebrow">RETO ENTRE AMIGOS</p><h2 id="chess-title">Ajedrez, Papucoins y fondos</h2>
+        <p class="muted">Invita a un amigo: cada victoria suma 10 Papucoins para tus fondos.</p></div>
+        <div class="chess-score-pill"><span aria-hidden="true">♟</span><div><strong id="chessPoints">0</strong><small>Papucoins disponibles</small></div></div>
+      </div>
+      <p id="chessMessage" class="chess-message" role="status" hidden></p>
+      <div class="chess-layout">
+        <div class="chess-side-column">
+          <article class="chess-panel" aria-labelledby="chess-invite-title">
+            <h3 id="chess-invite-title">Invitar a jugar</h3>
+            <p class="muted">Juega con amigos confirmados. <a href="#friendsSection">Agrega o acepta amigos</a>.</p>
+            <form id="chessInviteForm" class="chess-invite-form"><label for="chessInviteFriend">Elige un amigo</label>
+              <select id="chessInviteFriend" name="friend" required><option value="">Cargando amigos…</option></select>
+              <button class="button" type="submit">Enviar invitación</button>
+            </form>
+          </article>
+          <article class="chess-panel" aria-labelledby="chess-games-title">
+            <div class="chess-panel-heading"><h3 id="chess-games-title">Mis partidas</h3><button id="chessRefresh" class="button button-secondary" type="button">Actualizar</button></div>
+            <div id="chessGames" class="chess-games-list" aria-live="polite"></div>
+          </article>
+          <article class="chess-panel" aria-labelledby="chess-shop-title">
+            <div class="chess-panel-heading"><div><h3 id="chess-shop-title">Tienda de fondos</h3></div></div>
+            <div id="chessShop" class="chess-shop-list" aria-live="polite"></div>
+          </article>
+        </div>
+        <article class="chess-panel chess-play-panel" aria-labelledby="chess-board-title">
+          <div class="chess-panel-heading"><div><h3 id="chessBoardTitle">Selecciona una partida</h3><p id="chessBoardStatus" class="muted">Acepta una invitación o abre una partida activa.</p></div></div>
+          <div id="chessBoard" class="chess-board-container" aria-live="polite"><p class="empty">Tu tablero aparecerá aquí cuando abras una partida.</p></div>
+          <div id="chessPromotion" class="chess-promotion" hidden aria-label="Elige la pieza de promoción"></div>
+          <div class="chess-play-actions"><button id="chessResign" class="button button-secondary" type="button" disabled>Rendirse</button></div>
+          <div class="chess-history-wrap"><h4>Historial de jugadas</h4><div id="chessMoveHistory"><p class="muted">La partida todavía no tiene jugadas.</p></div></div>
+          <p class="chess-rules-note">Las jugadas se validan en el servidor. Cada victoria por jaque mate o rendición suma 10 Papucoins; los empates no dan Papucoins.</p>
+        </article>
+      </div>
+    </section>
+
+    <section id="calendarSection" class="card calendar-card" aria-labelledby="calendar-heading">
+  <div class="section-title-row">
+        <div><p class="eyebrow">CALENDARIO</p><h2 id="calendar-heading">Calendario de notas</h2><p class="muted">Revisa tus notas por fecha.</p></div>
+    <input id="calendarMonth" type="month" aria-label="Mes del calendario">
+  </div>
+  <div class="calendar-toolbar">
+    <button id="calendarPrevious" class="button button-secondary" type="button">← Anterior</button>
+    <h3 id="calendarTitle"></h3>
+    <button id="calendarNext" class="button button-secondary" type="button">Siguiente →</button>
+  </div>
+  <div id="calendar" aria-live="polite"></div>
+  <div id="calendarDetails" aria-live="polite"></div>
+</section>
+    <footer><p>StudyFlow · Tus datos están disponibles en tu cuenta.</p></footer>
+  </main>
+  <script src="app.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0" defer></script>
+  <script src="supabase-config.js" defer></script>
+  <script src="diagnostic.js?v=IA2" defer></script>
+  <script src="academic-data.js" defer></script>
+  <script src="friends.js" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js" defer></script>
+  <script src="chess-ui.js" defer></script>
+  <script src="auth.js?v=IA1" defer></script>
+</body>
+</html>

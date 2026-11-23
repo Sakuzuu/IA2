@@ -1,0 +1,7 @@
+node_modules/
+supabase/.temp/
+.vercel/
+
+.env
+.env.local
+.env.*.local
