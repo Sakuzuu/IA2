@@ -1,10 +1,10 @@
 # StudyFlow IA2
 
-StudyFlow con diagnóstico adaptativo y análisis del procedimiento mediante GPT-5 mini, conectado desde una función de Vercel a AI Gateway. Basado en IA1 de Sakuzuu/Proyecto-1.
+StudyFlow con diagnóstico adaptativo y análisis del procedimiento mediante Google Gemini, conectado directamente desde una función de Vercel. Se utiliza únicamente la cuota gratuita, sin tarjeta ni facturación. Basado en IA1 de Sakuzuu/Proyecto-1.
 
 ## Uso
 
-Después de iniciar sesión, abre **Diagnóstico adaptativo**, escribe tu procedimiento (al menos 10 caracteres) y comprueba la respuesta. Luego pulsa **Analizar mi procedimiento con IA**. El modelo comenta el razonamiento, el primer error identificable, el siguiente paso y un ejercicio nuevo. El análisis se guarda y puede consultarse de nuevo sin otra llamada al modelo. Al terminar, los análisis están disponibles en el informe.
+Después de iniciar sesión, abre **Diagnóstico adaptativo**, escribe tu procedimiento (al menos 10 caracteres) y comprueba la respuesta. Confirma que tienes 18 años o más y pulsa **Analizar mi procedimiento con IA**. El modelo comenta el razonamiento, el primer error identificable, el siguiente paso y un ejercicio nuevo. El análisis se guarda y puede consultarse de nuevo sin otra llamada al modelo. Al terminar, los análisis están disponibles en el informe.
 
 La adaptación y la corrección de opciones siguen reglas verificadas. La IA interpreta el procedimiento y no cambia calificaciones. Cuando falta evidencia, debe pedir aclaración. Las respuestas enviadas se conservan si el proveedor falla.
 
@@ -12,18 +12,21 @@ La adaptación y la corrección de opciones siguen reglas verificadas. La IA int
 
 - Función: `api/diagnostic/evaluate.mjs`; lógica y validación en `server/diagnostic-ai.mjs`.
 - En Vercel, configurar `DIAGNOSTIC_SERVER_SECRET` como secreto del servidor. Guardar **solo su SHA-256** en `studyflow_diagnostic.ai_settings.server_secret_hash` mediante un administrador. No guardar el valor real en el repositorio.
-- Vercel autentica AI Gateway con el token OIDC de cada solicitud. Fuera de Vercel, usar `AI_GATEWAY_API_KEY` en el servidor. No colocar credenciales en JavaScript público.
-- El modelo predeterminado es `openai/gpt-5-mini`; `AI_GATEWAY_MODEL` permite cambiarlo por un ID compatible del catálogo.
+- Crear una clave de Gemini en un proyecto de Google AI Studio que indique **Free tier** y no tenga facturación vinculada. No activar pruebas de pago, no añadir tarjeta y no pulsar «Configurar facturación». Guardar la clave como `GEMINI_API_KEY` únicamente en el servidor de Vercel.
+- El modelo permitido es `gemini-3.5-flash-lite`, con cuota gratuita documentada. No se permite elegir otro modelo ni existe proveedor alternativo de pago. Al agotarse la cuota, se muestra un mensaje para reintentar más tarde.
+- El alojamiento actual se conserva; esta conexión no utiliza Vercel AI Gateway ni su verificación con tarjeta.
 - Aplicar las migraciones de Supabase por orden. La migración IA2 ya está instalada en el proyecto conectado. `supabase/ia2.sql` contiene la instalación adicional sobre IA1; no volver a ejecutarla sobre una base que ya la tenga.
 - Revisar `.env.example`. La configuración pública de Supabase no es una clave privilegiada.
 
-## Disponibilidad del proveedor
+## Estado de activación
 
-La primera verificación real llegó a AI Gateway pero recibió `customer_verification_required`. El propietario debe completar la verificación de Vercel y disponer de créditos para habilitar respuestas reales. No se simulan análisis cuando el proveedor está bloqueado. No se han comprado créditos ni cambiado la facturación.
+La integración está preparada para Gemini. Falta que el propietario acepte las condiciones de Google AI Studio y autorice crear la clave del proyecto gratuito. Hasta configurar esa clave y verificar una respuesta real, IA2 no se publica como IA activa. Las pruebas automatizadas usan respuestas controladas y no sustituyen esta comprobación.
+
+Documentación oficial: [precios y cuota gratuita](https://aistudio.google.com/docs/pricing#gemini-3.5-flash-lite), [claves](https://aistudio.google.com/docs/api-key) y [compatibilidad REST](https://aistudio.google.com/docs/openai).
 
 ## Privacidad y límites
 
-Se envían al modelo únicamente el ejercicio, su solución verificada, la opción elegida, las pistas utilizadas y el procedimiento. No se envían nombre, correo ni otras calificaciones. El envío ocurre al pulsar el botón de análisis.
+Se envían al modelo únicamente el ejercicio, su solución verificada, la opción elegida, las pistas utilizadas y el procedimiento. No se envían nombre, correo ni otras calificaciones. El envío ocurre al pulsar el botón de análisis. Google puede revisar los textos y utilizarlos para mejorar sus productos cuando se usa la cuota gratuita. La interfaz avisa antes del envío y pide no incluir datos personales o sensibles. El análisis con Gemini requiere confirmar 18 años o más; el diagnóstico con reglas puede utilizarse sin activar esa función.
 
 Cada cuenta puede realizar hasta 10 intentos por 24 horas; el proyecto admite hasta 50 intentos por 24 horas. Estos límites son transaccionales en Supabase y también incluyen intentos fallidos. Las consultas de análisis ya guardados no consumen llamadas al modelo. Dos solicitudes simultáneas no generan dos análisis de la misma respuesta.
 

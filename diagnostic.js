@@ -32,12 +32,13 @@
         if(result.error) throw result.error;
         return result.data;
       },
-      async analyze(sessionId, questionId) {
+      async analyze(sessionId, questionId, { adultConfirmed = false } = {}) {
+        if (!adultConfirmed) throw new Error("Confirma que tienes 18 años o más para usar el análisis con Gemini.");
         const auth = await client.auth.getSession();
         const token = auth.data?.session?.access_token;
         if(!token) throw new Error("Inicia sesión para analizar tu procedimiento.");
         if(!fetcher) throw new Error("Tu navegador no permite conectar con la IA.");
-        const response = await fetcher("/api/diagnostic/evaluate", {method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({session_id:sessionId,question_id:questionId}),signal:AbortSignal.timeout(50000)});
+        const response = await fetcher("/api/diagnostic/evaluate", {method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({session_id:sessionId,question_id:questionId,adult_confirmed:true}),signal:AbortSignal.timeout(50000)});
         let result;try{result=await response.json();}catch{throw new Error("La IA no respondió en un formato válido. Vuelve a intentarlo.");}
         if(!response.ok)throw new Error(result.error?.message||"No se pudo analizar el procedimiento.");
         if(result.status!=="completed"||!result.analysis)throw new Error("La IA no terminó el análisis. Vuelve a intentarlo.");
@@ -71,7 +72,7 @@
     const storage = options.storage || (typeof window !== "undefined" ? window.sessionStorage : null);
     let state = null, busy = false, destroyed = false, deadlineRequested = false;
     let history = [];
-    let aiReviews = [], aiReview = null, aiError = "", aiBusy = false, aiGeneration = 0;
+    let aiReviews = [], aiReview = null, aiError = "", aiBusy = false, aiGeneration = 0, adultConfirmed = false;
     section.hidden = false;
     function key() { return state && state.question ? "studyflow:diagnostic:draft:" + userId + ":" + state.id + ":" + state.question.id : null; }
     function readDraft() { try { return JSON.parse(storage && key() && storage.getItem(key()) || "{}"); } catch (_) { return {}; } }
@@ -96,15 +97,17 @@
       const canAnalyze=String(feedback.explanation||"").trim().length>=10;
       return '<aside class="diagnostic-ai" aria-labelledby="diagnosticAiTitle"><p class="eyebrow">ANÁLISIS CON IA</p><h4 id="diagnosticAiTitle">Entiende tu procedimiento</h4>' +
         (review ? '<span class="pill">'+escapeHtml(labels[review.reasoning_status]||"Análisis del procedimiento")+'</span><p>'+escapeHtml(review.summary)+'</p>'+ (review.first_error?'<p><strong>Primer error identificado:</strong> '+escapeHtml(review.first_error)+'</p>':"") + '<p><strong>Siguiente paso:</strong> '+escapeHtml(review.next_step)+'</p><p><strong>Para practicar:</strong> '+escapeHtml(review.practice)+'</p><small class="muted">Modelo: '+escapeHtml(aiReview.model)+' · Análisis guardado. La IA puede equivocarse; revisa sus observaciones.</small>' :
-        (canAnalyze?'<p>Recibe una explicación personalizada de los pasos que escribiste.</p><button class="button" type="button" data-diag="analyze" '+(aiBusy?"disabled":"")+'>'+(aiBusy?"Analizando tu procedimiento…":"Analizar mi procedimiento con IA")+'</button><p class="diagnostic-note">Al analizar, envías el ejercicio y tu procedimiento a OpenAI mediante Vercel AI Gateway. No enviamos tu nombre, correo ni notas de otras materias. Hasta 10 análisis por cuenta cada 24 horas.</p>':'<p class="muted">Para recibir análisis con IA, escribe al menos 10 caracteres de tu procedimiento antes de enviar la respuesta. Podrás hacerlo en el siguiente ejercicio.</p>')) +
+        (canAnalyze?'<p>Recibe una explicación personalizada de los pasos que escribiste.</p><label class="diagnostic-check"><input id="diagnosticAiAdult" type="checkbox" ' + (adultConfirmed?'checked':'') + '><span>Confirmo que tengo 18 años o más.</span></label><button class="button" type="button" data-diag="analyze" '+(aiBusy?"disabled":"")+'>'+(aiBusy?"Analizando tu procedimiento…":"Analizar mi procedimiento con IA")+'</button><p class="diagnostic-note">Al analizar, envías el ejercicio y tu procedimiento a Google Gemini. En su cuota gratuita, Google puede revisar estos textos y usarlos para mejorar sus productos. No incluyas datos personales o sensibles. No enviamos tu nombre, correo ni notas de otras materias. Hasta 10 análisis por cuenta cada 24 horas, sujetos a la cuota gratuita disponible.</p>':'<p class="muted">Para recibir análisis con IA, escribe al menos 10 caracteres de tu procedimiento antes de enviar la respuesta. Podrás hacerlo en el siguiente ejercicio.</p>')) +
         (aiError?'<p class="diagnostic-status is-error" role="alert">'+escapeHtml(aiError)+'</p>':"")+'</aside>';
     }
     async function analyze() {
       if(aiBusy||!state?.feedback||!service.analyze)return;
+      adultConfirmed=!!view.querySelector("#diagnosticAiAdult")?.checked;
+      if(!adultConfirmed){aiError="Confirma que tienes 18 años o más para usar el análisis con Gemini.";render();return;}
       const sessionId=state.id,questionId=state.question.id,generation=aiGeneration;
       aiBusy=true;aiError="";render();
       try {
-        const result=await service.analyze(sessionId,questionId);
+        const result=await service.analyze(sessionId,questionId,{adultConfirmed});
         if(destroyed||generation!==aiGeneration||state?.question?.id!==questionId)return;
         aiReview=result;
       }catch(error){if(!destroyed&&generation===aiGeneration)aiError=error.message||"No se pudo completar el análisis. Vuelve a intentarlo.";}
