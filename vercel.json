@@ -1,4 +1,16 @@
 {
-  "functions": {"api/**/*.mjs": {"maxDuration": 60}},
-  "rewrites": [{"source": "/server/:path*", "destination": "/not-found"}]
+  "functions": {
+    "api/**/*.mjs": {
+      "maxDuration": 60
+    }
+  },
+  "routes": [
+    {
+      "src": "/server(?:/.*)?",
+      "status": 404
+    },
+    {
+      "handle": "filesystem"
+    }
+  ]
 }
