@@ -26,6 +26,7 @@
         if(!adultConfirmed)throw new Error('Confirma que tienes 18 años o más para generar el diagnóstico con IA.');
         const auth=await client.auth.getSession(),token=auth.data?.session?.access_token;
         if(!token)throw new Error('Inicia sesión para generar tu diagnóstico.');
+        if(!fetcher)throw new Error('Tu navegador no permite conectar con la IA. Prueba con un navegador actualizado.');
         const response=await fetcher('/api/diagnostic/report',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({session_id:sessionId,adult_confirmed:true,reflection,photos}),signal:AbortSignal.timeout(55000)});
         let result;try{result=await response.json();}catch{throw new Error('No se pudo leer el diagnóstico. Tus respuestas se conservan; vuelve a intentarlo.');}
         if(!response.ok)throw new Error(result.error?.message||'No se pudo generar el diagnóstico personal.');

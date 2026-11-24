@@ -1,43 +1,41 @@
 # StudyFlow IA2
 
-StudyFlow con diagnóstico adaptativo y análisis del procedimiento mediante Google Gemini, conectado directamente desde una función de Vercel. Se utiliza únicamente la cuota gratuita, sin tarjeta ni facturación. Basado en IA1 de Sakuzuu/Proyecto-1.
+Diagnóstico personal de cálculo con Gemini y lectura de fotos de procedimientos. Se utiliza el proyecto gratuito de Google AI Studio sin tarjeta ni facturación. Basado en IA1 de Sakuzuu/Proyecto-1.
 
 ## Uso
 
-La pantalla de acceso muestra **Diagnóstico personalizado con IA** y el botón **Abrir diagnóstico personalizado**. Al iniciar sesión desde esa opción se abre el formulario directamente. También está disponible desde **Configurar mi diagnóstico** en el perfil y desde el botón destacado de la cabecera.
+En la pantalla de acceso, pulsa **Abrir diagnóstico personalizado**. En el perfil puedes pulsar **Configurar mi diagnóstico**. El formulario también aparece al principio de la aplicación.
 
-Selecciona los temas y el tiempo, y pulsa **Comenzar mi diagnóstico**. Escribe tu procedimiento (al menos 10 caracteres) y comprueba la respuesta. Confirma que tienes 18 años o más y pulsa **Analizar mi procedimiento con IA**. El modelo comenta el razonamiento, el primer error identificable, el siguiente paso y un ejercicio nuevo. El análisis se guarda y puede consultarse de nuevo sin otra llamada al modelo. Al terminar, los análisis están disponibles en el informe.
+1. Elige temas y tiempo. Confirma 18 años o más y el análisis con Gemini, o elige la práctica sin IA.
+2. Responde y muestra cómo lo resolviste: escribe los pasos o usa **Tomar o subir una foto de tus pasos**. Una foto permite responder sin transcribir. Puedes usar hasta 10 fotos, una por ejercicio; se ajustan de tamaño en el navegador.
+3. Pulsa **Finalizar y recibir mi diagnóstico**. La IA analiza la sesión completa y muestra fortalezas, errores concretos respaldados por tus pasos, cómo corregirlos, práctica dirigida y un plan con criterios observables de mejora.
+4. Si la foto no se entiende, se muestra un error para reemplazarla. El informe incluye la lectura de cada imagen para que puedas comprobarla.
 
-La adaptación y la corrección de opciones siguen reglas verificadas. La IA interpreta el procedimiento y no cambia calificaciones. Cuando falta evidencia, debe pedir aclaración. Las respuestas enviadas se conservan si el proveedor falla.
+Los informes se guardan en tu cuenta. Las fotos solo se mantienen en memoria en la pestaña y se envían al solicitar el informe; no se guardan en la base de datos. Al recargar o cambiar de sesión debes adjuntarlas de nuevo. El texto de la lectura sí se guarda con el informe.
 
-## Configuración
+También puedes abrir una sesión anterior, adjuntar una foto correspondiente a sus ejercicios o describir cómo los resolviste, y generar el diagnóstico sin repetir el examen. Un informe completado se recupera desde la caché sin otra llamada a Gemini.
 
-- Función: `api/diagnostic/evaluate.mjs`; lógica y validación en `server/diagnostic-ai.mjs`.
-- En Vercel, configurar `DIAGNOSTIC_SERVER_SECRET` como secreto del servidor. Guardar **solo su SHA-256** en `studyflow_diagnostic.ai_settings.server_secret_hash` mediante un administrador. No guardar el valor real en el repositorio.
-- Crear una clave de Gemini en un proyecto de Google AI Studio que indique **Free tier** y no tenga facturación vinculada. No activar pruebas de pago, no añadir tarjeta y no pulsar «Configurar facturación». Guardar la clave como `GEMINI_API_KEY` únicamente en el servidor de Vercel.
-- El modelo permitido es `gemini-3.5-flash-lite`, con cuota gratuita documentada. No se permite elegir otro modelo ni existe proveedor alternativo de pago. Al agotarse la cuota, se muestra un mensaje para reintentar más tarde.
-- El alojamiento actual se conserva; esta conexión no utiliza Vercel AI Gateway ni su verificación con tarjeta.
-- Aplicar las migraciones de Supabase por orden. La migración IA2 ya está instalada en el proyecto conectado. `supabase/ia2.sql` contiene la instalación adicional sobre IA1; no volver a ejecutarla sobre una base que ya la tenga.
-- Revisar `.env.example`. La configuración pública de Supabase no es una clave privilegiada.
+## Integración
 
-## Estado de activación
+- Proveedor: `gemini-3.5-flash-lite`, conectado directamente a Google; no utiliza Vercel AI Gateway.
+- Informe completo: `api/diagnostic/report.mjs`, `server/diagnostic-report.mjs`, `server/diagnostic-photos.mjs`.
+- Análisis anterior por ejercicio: `api/diagnostic/evaluate.mjs`, conservado para compatibilidad.
+- Interfaz y fotos: `diagnostic.js`, `diagnostic-report.js`, `diagnostic-photos.js`.
+- Secretos de Vercel: `GEMINI_API_KEY` y `DIAGNOSTIC_SERVER_SECRET`. Solo el SHA-256 del segundo está en `studyflow_diagnostic.ai_settings`. No se incluyen valores reales en el repositorio.
+- Aplicar las migraciones por orden. `supabase/ia3.sql` agrega los informes a una instalación IA2; no ejecutarla de nuevo si ya está aplicada.
 
-La clave existente de Google AI Studio está configurada como `GEMINI_API_KEY` sensible en Vercel para producción y vistas previas. El proyecto de Google indica «Nivel gratuito»; no se añadió tarjeta ni habilitó facturación. La conexión directa con `gemini-3.5-flash-lite` se verificó con una respuesta real HTTP 200: el modelo identificó correctamente la omisión de la derivada interna en un ejercicio de regla de la cadena y devolvió los cinco campos validados. No fue necesario crear otra clave.
-
-Las 88 pruebas automatizadas pasaron, incluyendo PostgreSQL 17. El análisis de IA es una orientación y puede equivocarse; la corrección de opciones y la adaptación del diagnóstico siguen reglas verificadas.
-
-Documentación oficial: [precios y cuota gratuita](https://aistudio.google.com/docs/pricing#gemini-3.5-flash-lite), [claves](https://aistudio.google.com/docs/api-key) y [compatibilidad REST](https://aistudio.google.com/docs/openai).
+La adaptación de dificultad y la corrección de opciones siguen reglas verificadas. La IA evalúa el proceso, no cambia las calificaciones ni inventa un porcentaje de dominio. Las prioridades deben referirse a preguntas respondidas; las citas del procedimiento deben corresponder al texto escrito o a la transcripción de su foto. Con pocas respuestas, el informe reconoce evidencia limitada.
 
 ## Privacidad y límites
 
-Se envían al modelo únicamente el ejercicio, su solución verificada, la opción elegida, las pistas utilizadas y el procedimiento. No se envían nombre, correo ni otras calificaciones. El envío ocurre al pulsar el botón de análisis. Google puede revisar los textos y utilizarlos para mejorar sus productos cuando se usa la cuota gratuita. La interfaz avisa antes del envío y pide no incluir datos personales o sensibles. El análisis con Gemini requiere confirmar 18 años o más; el diagnóstico con reglas puede utilizarse sin activar esa función.
+Se envían a Gemini los ejercicios respondidos, sus soluciones verificadas, las respuestas, las pistas, los pasos, las fotos elegidas y una reflexión opcional. No se añaden datos del perfil, correo ni notas de otras materias. Evita incluir datos personales en los textos y fotos: Google puede revisar el contenido de la cuota gratuita y usarlo para mejorar sus productos.
 
-Cada cuenta puede realizar hasta 10 intentos por 24 horas; el proyecto admite hasta 50 intentos por 24 horas. Estos límites son transaccionales en Supabase y también incluyen intentos fallidos. Las consultas de análisis ya guardados no consumen llamadas al modelo. Dos solicitudes simultáneas no generan dos análisis de la misma respuesta.
+La base aplica un límite compartido de 10 intentos por cuenta y 50 por proyecto cada 24 horas; los fallos también cuentan. Un informe analiza toda la sesión en una llamada. RLS aísla informes entre cuentas. El navegador no puede escribirlos ni enviar soluciones inventadas como contexto. Los archivos se limitan a JPG, PNG y WEBP con comprobación de firma, cantidad y tamaño. No se aceptan direcciones remotas ni SVG. Todo el texto generado se muestra escapado.
 
-RLS aísla resultados entre cuentas. El navegador no puede escribir análisis; la función verifica la sesión real y una credencial limitada de servidor para guardar el resultado. La respuesta del modelo se valida y se representa como texto escapado.
+## Verificación
 
-## Pruebas
+GitHub Actions ejecuta pruebas de interfaz, API y PostgreSQL 17, incluyendo propiedad, permisos, caché, cuotas, fotos, evidencia citada, reintento y cierre de sesión. El recorrido con foto sin transcribir y la recuperación del informe se prueban expresamente.
 
-GitHub Actions levanta un PostgreSQL 17 temporal y ejecuta todas las pruebas, incluyendo permisos, caché, límites, persistencia, entradas inválidas, fallos del proveedor, autenticación y validación de salida. Las 27 preguntas se verifican también mediante diferencias finitas. Para ejecutar localmente: instalar `chess.js@1.4.0` y `jsdom@26.1.0`, y ejecutar `node --test tests/*.mjs`.
+La conexión real de Gemini se verificó con una imagen de un procedimiento de cadena: leyó el cálculo, detectó la omisión de 6x y generó pasos de mejora y práctica. Ese informe real se guardó y volvió a leer en una transacción de prueba en Supabase, deshecha al finalizar sin dejar datos de prueba.
 
-`DIAGNOSTIC_TEST_DATABASE_URL` debe apuntar a una base de pruebas vacía, nunca a producción. El test crea roles y un esquema de autenticación simplificado solo en esa base efímera.
+Para pruebas locales, instalar `chess.js@1.4.0` y `jsdom@26.1.0` y ejecutar `node --test tests/*.mjs`. `DIAGNOSTIC_TEST_DATABASE_URL` debe apuntar a una base vacía de pruebas, nunca a producción.
