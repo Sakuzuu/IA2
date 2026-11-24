@@ -4,7 +4,9 @@ StudyFlow con diagnóstico adaptativo y análisis del procedimiento mediante Goo
 
 ## Uso
 
-Después de iniciar sesión, abre **Diagnóstico adaptativo**, escribe tu procedimiento (al menos 10 caracteres) y comprueba la respuesta. Confirma que tienes 18 años o más y pulsa **Analizar mi procedimiento con IA**. El modelo comenta el razonamiento, el primer error identificable, el siguiente paso y un ejercicio nuevo. El análisis se guarda y puede consultarse de nuevo sin otra llamada al modelo. Al terminar, los análisis están disponibles en el informe.
+La pantalla de acceso muestra **Diagnóstico personalizado con IA** y el botón **Abrir diagnóstico personalizado**. Al iniciar sesión desde esa opción se abre el formulario directamente. También está disponible desde **Configurar mi diagnóstico** en el perfil y desde el botón destacado de la cabecera.
+
+Selecciona los temas y el tiempo, y pulsa **Comenzar mi diagnóstico**. Escribe tu procedimiento (al menos 10 caracteres) y comprueba la respuesta. Confirma que tienes 18 años o más y pulsa **Analizar mi procedimiento con IA**. El modelo comenta el razonamiento, el primer error identificable, el siguiente paso y un ejercicio nuevo. El análisis se guarda y puede consultarse de nuevo sin otra llamada al modelo. Al terminar, los análisis están disponibles en el informe.
 
 La adaptación y la corrección de opciones siguen reglas verificadas. La IA interpreta el procedimiento y no cambia calificaciones. Cuando falta evidencia, debe pedir aclaración. Las respuestas enviadas se conservan si el proveedor falla.
 

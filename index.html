@@ -6,8 +6,8 @@
   <meta name="description" content="StudyFlow: organiza materias y notas, calcula promedios y sincroniza tus datos académicos.">
   <title>StudyFlow · Rendimiento académico</title>
   <link rel="stylesheet" href="styles.css">
-  <link rel="stylesheet" href="diagnostic.css?v=IA2">
-  <link id="studyflow-auth-css" rel="stylesheet" href="auth.css">
+  <link rel="stylesheet" href="diagnostic.css?v=IA2.2">
+  <link id="studyflow-auth-css" rel="stylesheet" href="auth.css?v=IA2.2">
 </head>
 <body>
   <section id="studyflow-auth-root" class="auth-layout" aria-live="polite">
@@ -23,13 +23,23 @@
         <h1>Mi rendimiento académico</h1>
         <p class="subtitle">Organiza tus materias, registra notas y revisa tu promedio.</p>
       </div>
-      <div class="hero-actions"><button id="themeToggle" class="button button-secondary" type="button" aria-pressed="false">🌙 Modo oscuro</button><button id="clearSession" class="button button-secondary" type="button">Limpiar sesión</button></div>
+      <div class="hero-actions"><a class="button diagnostic-entry-button" href="#diagnosticSection">Diagnóstico personalizado con IA</a><button id="themeToggle" class="button button-secondary" type="button" aria-pressed="false">🌙 Modo oscuro</button><button id="clearSession" class="button button-secondary" type="button">Limpiar sesión</button></div>
     </header>
     <nav class="section-nav" aria-label="Accesos rápidos">
-      <a href="#workspace">Materias y notas</a><a href="#averagesSection">Promedios</a>
-      <a href="#diagnosticSection" data-account-nav hidden>Diagnóstico adaptativo</a><a href="#friendsSection" data-account-nav hidden>Amigos</a><a href="#chessSection" data-account-nav hidden>Ajedrez</a><a href="#calendarSection">Calendario</a>
+      <a href="#diagnosticSection" data-account-nav hidden>Diagnóstico con IA</a><a href="#workspace">Materias y notas</a><a href="#averagesSection">Promedios</a>
+      <a href="#friendsSection" data-account-nav hidden>Amigos</a><a href="#chessSection" data-account-nav hidden>Ajedrez</a><a href="#calendarSection">Calendario</a>
     </nav>
     <p id="cloudSyncStatus" class="cloud-sync-status" hidden role="status"></p>
+
+    <section id="diagnosticSection" class="card diagnostic-section" aria-labelledby="diagnosticTitle" hidden>
+      <div class="section-title-row">
+        <div><p class="eyebrow">APRENDE CON EVIDENCIA</p><h2 id="diagnosticTitle">Diagnóstico personalizado con IA</h2><p class="muted">Configura tu práctica, comprueba tus respuestas y entiende tus errores.</p></div>
+        <span class="pill">Cálculo · Derivadas</span>
+      </div>
+      <p id="diagnosticStatus" class="diagnostic-status" role="status" hidden></p>
+      <button id="diagnosticRetry" class="button button-secondary" type="button" hidden>Volver a cargar diagnóstico</button>
+      <div id="diagnosticView"><p class="muted">Preparando tu diagnóstico…</p></div>
+    </section>
 
     <section id="summary" class="grid summary-grid" aria-labelledby="summary-title">
       <article class="card metric-card">
@@ -129,15 +139,7 @@
     </section>
 
 
-    <section id="diagnosticSection" class="card diagnostic-section" aria-labelledby="diagnosticTitle" hidden>
-      <div class="section-title-row">
-        <div><p class="eyebrow">APRENDE CON EVIDENCIA</p><h2 id="diagnosticTitle">Diagnóstico adaptativo</h2><p class="muted">Un recorrido que cambia contigo.</p></div>
-        <span class="pill">Cálculo · Derivadas</span>
-      </div>
-      <p id="diagnosticStatus" class="diagnostic-status" role="status" hidden></p>
-      <button id="diagnosticRetry" class="button button-secondary" type="button" hidden>Volver a cargar diagnóstico</button>
-      <div id="diagnosticView"><p class="muted">Preparando tu diagnóstico…</p></div>
-    </section>
+
 
     <section id="friendsSection" class="card friends-section" aria-labelledby="friends-title" hidden>
       <div class="section-title-row">
@@ -242,11 +244,11 @@
   <script src="app.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0" defer></script>
   <script src="supabase-config.js" defer></script>
-  <script src="diagnostic.js?v=IA2" defer></script>
+  <script src="diagnostic.js?v=IA2.2" defer></script>
   <script src="academic-data.js" defer></script>
   <script src="friends.js" defer></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js" defer></script>
   <script src="chess-ui.js" defer></script>
-  <script src="auth.js?v=IA2.1" defer></script>
+  <script src="auth.js?v=IA2.2" defer></script>
 </body>
 </html>

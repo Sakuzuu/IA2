@@ -137,7 +137,7 @@
       status.classList.toggle("is-error", kind === "error");
     }
     showAuth();
-    if (!doc.getElementById("studyflow-auth-css")) { const link = doc.createElement("link"); link.id = "studyflow-auth-css"; link.rel = "stylesheet"; link.href = "auth.css"; doc.head.appendChild(link); }
+    if (!doc.getElementById("studyflow-auth-css")) { const link = doc.createElement("link"); link.id = "studyflow-auth-css"; link.rel = "stylesheet"; link.href = "auth.css?v=IA2.2"; doc.head.appendChild(link); }
 
     if (!isConfigured(config) || !sdk || typeof sdk.createClient !== "function") {
       const hasConfig = Boolean(String(config.url || "").trim() || String(config.publishableKey || "").trim());
@@ -199,6 +199,10 @@
       win.StudyFlowChessController = null;
     }
 
+    function diagnosticEntry(buttonMarkup, needsLogin) {
+      return `<aside class="auth-diagnostic-entry" aria-label="Diagnóstico personalizado con IA"><p class="eyebrow">CÁLCULO · DERIVADAS</p><h2>Diagnóstico personalizado con IA</h2><p>Elige los temas y el tiempo. Resuelve preguntas que se adaptan a tus respuestas y pide a la IA que revise tus pasos.</p>${buttonMarkup}<small class="auth-small">${needsLogin ? "Inicia sesión para guardar tu diagnóstico y tus análisis." : "Tus respuestas y análisis se guardan en tu cuenta."}</small></aside>`;
+    }
+
     function renderAuth(message, kind, viewName) {
       if (viewName) currentView = viewName;
       showAuth();
@@ -209,13 +213,23 @@
       else forms = `<div class="auth-tabs" role="tablist" aria-label="Acceso a StudyFlow"><button type="button" class="auth-tab ${currentView === "login" ? "is-active" : ""}" role="tab" aria-selected="${currentView === "login"}" data-action="login">Iniciar sesión</button><button type="button" class="auth-tab ${currentView === "register" ? "is-active" : ""}" role="tab" aria-selected="${currentView === "register"}" data-action="register">Crear cuenta</button></div>
       <form id="auth-login-form" class="auth-form" ${currentView !== "login" ? "hidden" : ""} novalidate><label for="auth-login-email">Correo electrónico</label><input id="auth-login-email" type="email" autocomplete="email" maxlength="254" required><label for="auth-login-password">Contraseña</label><input id="auth-login-password" type="password" autocomplete="current-password" required><button class="button" type="submit">Iniciar sesión</button><button class="auth-link" type="button" data-action="forgot">Olvidé mi contraseña</button></form>
       <form id="auth-register-form" class="auth-form" ${currentView !== "register" ? "hidden" : ""} novalidate><label for="auth-display-name">Nombre visible</label><input id="auth-display-name" type="text" minlength="2" maxlength="60" autocomplete="name" required><label for="auth-username">Nombre de usuario</label><input id="auth-username" type="text" minlength="3" maxlength="24" pattern="[a-zA-Z0-9_]+" autocomplete="username" required><small>3–24 caracteres: letras, números y guion bajo.</small><label for="auth-register-email">Correo electrónico</label><input id="auth-register-email" type="email" maxlength="254" autocomplete="email" required><label for="auth-register-password">Contraseña</label><input id="auth-register-password" type="password" minlength="8" autocomplete="new-password" required><label for="auth-register-confirm">Confirmar contraseña</label><input id="auth-register-confirm" type="password" minlength="8" autocomplete="new-password" required><button class="button" type="submit">Crear cuenta</button><p class="auth-small">Te enviaremos un correo para verificar la dirección si la confirmación está activada.</p></form>`;
+      const diagnosticPromo = !recoveryMode && currentView !== "forgot"
+        ? diagnosticEntry('<button class="button" type="button" data-action="diagnostic">Abrir diagnóstico personalizado</button>', true)
+        : "";
       const chessPromo = !recoveryMode && currentView !== "forgot"
         ? '<aside class="auth-game-promo"><span class="eyebrow">RETO ENTRE AMIGOS</span><strong>Ajedrez en tiempo real</strong><p>Juega con amigos, gana 10 Papucoins y desbloquea fondos.</p></aside>'
         : "";
-      view.innerHTML = `<article class="auth-card"><p class="eyebrow">STUDYFLOW · CUENTAS</p><h1>${recoveryMode ? "Restablecer contraseña" : currentView === "register" ? "Crea tu cuenta" : currentView === "forgot" ? "Recupera tu cuenta" : "Bienvenido a StudyFlow"}</h1><p class="auth-muted">${recoveryMode ? "Elige una nueva contraseña segura." : "Inicia sesión o crea una cuenta."}</p>${alert}${forms}${chessPromo}<p class="auth-small">Nunca compartas tu contraseña. Tus notas se sincronizan al entrar.</p></article>`;
+      view.innerHTML = `<article class="auth-card"><p class="eyebrow">STUDYFLOW · CUENTAS</p><h1>${recoveryMode ? "Restablecer contraseña" : currentView === "register" ? "Crea tu cuenta" : currentView === "forgot" ? "Recupera tu cuenta" : "Bienvenido a StudyFlow"}</h1><p class="auth-muted">${recoveryMode ? "Elige una nueva contraseña segura." : "Inicia sesión o crea una cuenta."}</p>${alert}${diagnosticPromo}${forms}${chessPromo}<p class="auth-small">Nunca compartas tu contraseña. Tus notas se sincronizan al entrar.</p></article>`;
       view.querySelectorAll("[data-action]").forEach(button => button.addEventListener("click", () => {
         const action = button.dataset.action;
         if (action === "login" || action === "register") renderAuth("", "", action);
+        else if (action === "diagnostic") {
+          const email = doc.getElementById("auth-login-email")?.value || "";
+          win.location.hash = "diagnosticSection";
+          renderAuth("Inicia sesión para configurar tu diagnóstico personalizado. Se abrirá al entrar.", "success", "login");
+          doc.getElementById("auth-login-email").value = email;
+          doc.getElementById("auth-login-email").focus();
+        }
         else if (action === "forgot") {
           const email = doc.getElementById("auth-login-email").value;
           renderAuth("", "", "forgot");
@@ -300,8 +314,12 @@
       accountAppOpenFor = null;
       showAuth();
       const sharingStatus = profile.share_academic_averages ? "Ahora está activado." : "Está desactivado; puedes activarlo cuando quieras.";
-      view.innerHTML = `<article class="auth-card auth-profile-card"><p class="eyebrow">STUDYFLOW · PERFIL</p><h1>¡Hola, ${escapeHtml(profile.display_name || "estudiante")}!</h1><p class="auth-muted">Tus notas y amigos están listos.</p><div class="auth-profile-summary"><span class="auth-avatar" aria-hidden="true">${escapeHtml((profile.display_name || profile.username || "S").slice(0,1).toUpperCase())}</span><div><strong>${escapeHtml(profile.display_name)}</strong><p>@${escapeHtml(profile.username)}</p><small>${escapeHtml(user.email || "")}</small></div></div><label class="auth-share-toggle" for="auth-share-averages"><input id="auth-share-averages" type="checkbox" ${profile.share_academic_averages ? "checked" : ""}><span><strong>Compartir mis promedios</strong><small>Solo amigos aceptados verán tus promedios; tus notas individuales no se comparten. ${sharingStatus}</small></span></label><p id="auth-profile-message" class="auth-message" hidden role="status"></p><button id="auth-enter-app" class="button" type="button">Abrir StudyFlow</button><button id="auth-sign-out" class="button button-secondary" type="button">Cerrar sesión</button></article>`;
+      view.innerHTML = `<article class="auth-card auth-profile-card"><p class="eyebrow">STUDYFLOW · PERFIL</p><h1>¡Hola, ${escapeHtml(profile.display_name || "estudiante")}!</h1><p class="auth-muted">Tus notas y amigos están listos.</p>${diagnosticEntry('<button id="auth-enter-diagnostic" class="button" type="button">Configurar mi diagnóstico</button>', false)}<div class="auth-profile-summary"><span class="auth-avatar" aria-hidden="true">${escapeHtml((profile.display_name || profile.username || "S").slice(0,1).toUpperCase())}</span><div><strong>${escapeHtml(profile.display_name)}</strong><p>@${escapeHtml(profile.username)}</p><small>${escapeHtml(user.email || "")}</small></div></div><label class="auth-share-toggle" for="auth-share-averages"><input id="auth-share-averages" type="checkbox" ${profile.share_academic_averages ? "checked" : ""}><span><strong>Compartir mis promedios</strong><small>Solo amigos aceptados verán tus promedios; tus notas individuales no se comparten. ${sharingStatus}</small></span></label><p id="auth-profile-message" class="auth-message" hidden role="status"></p><button id="auth-enter-app" class="button" type="button">Abrir StudyFlow</button><button id="auth-sign-out" class="button button-secondary" type="button">Cerrar sesión</button></article>`;
       doc.getElementById("auth-enter-app").addEventListener("click", () => revealApp(profile));
+      doc.getElementById("auth-enter-diagnostic").addEventListener("click", () => {
+        win.location.hash = "diagnosticSection";
+        void revealApp(profile);
+      });
       doc.getElementById("auth-sign-out").addEventListener("click", handleSignOut);
       doc.getElementById("auth-share-averages").addEventListener("change", async event => {
         const toggle = event.currentTarget;

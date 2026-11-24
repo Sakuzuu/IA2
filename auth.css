@@ -34,3 +34,9 @@
 .auth-stage-notice { margin: 0 0 18px; padding: 11px 14px; border-radius: 11px; border: 1px solid var(--warning-border, #fde68a); background: var(--warning-bg, #fffbeb); color: var(--warning-text, #b45309); font-size: 13px; line-height: 1.6; }
 @media (max-width: 520px) { .auth-layout { width: min(100% - 20px, 620px); padding-top: 20px; } .auth-card { border-radius: 15px; } }
 
+
+.auth-diagnostic-entry { margin: 18px 0; padding: 18px; border: 2px solid var(--primary, #1d4ed8); border-radius: 14px; background: var(--surface-soft, #f8fafc); }
+.auth-diagnostic-entry h2 { margin: 0 0 10px; font-size: 21px; line-height: 1.3; }
+.auth-diagnostic-entry p { margin: 0 0 10px; color: var(--muted, #64748b); font-size: 14px; line-height: 1.6; }
+.auth-diagnostic-entry .eyebrow { color: var(--primary, #1d4ed8); font-size: 11px; }
+.auth-diagnostic-entry .auth-small { margin: 10px 0 0; line-height: 1.5; }
