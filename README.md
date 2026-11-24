@@ -20,7 +20,9 @@ La adaptación y la corrección de opciones siguen reglas verificadas. La IA int
 
 ## Estado de activación
 
-La integración está preparada para Gemini. Las condiciones de Google AI Studio ya fueron aceptadas y el proyecto indica «Nivel gratuito». Google rechazó la creación de la clave con «The request is suspicious», por lo que esa acción requiere intervención manual del propietario. Todavía no está configurada `GEMINI_API_KEY` en Vercel. Hasta guardar esa clave y verificar una respuesta real, IA2 no se publica como IA activa. Las 88 pruebas automatizadas pasaron; usan respuestas controladas del proveedor y no sustituyen la comprobación real. No se ha añadido tarjeta ni habilitado facturación.
+La clave existente de Google AI Studio está configurada como `GEMINI_API_KEY` sensible en Vercel para producción y vistas previas. El proyecto de Google indica «Nivel gratuito»; no se añadió tarjeta ni habilitó facturación. La conexión directa con `gemini-3.5-flash-lite` se verificó con una respuesta real HTTP 200: el modelo identificó correctamente la omisión de la derivada interna en un ejercicio de regla de la cadena y devolvió los cinco campos validados. No fue necesario crear otra clave.
+
+Las 88 pruebas automatizadas pasaron, incluyendo PostgreSQL 17. El análisis de IA es una orientación y puede equivocarse; la corrección de opciones y la adaptación del diagnóstico siguen reglas verificadas.
 
 Documentación oficial: [precios y cuota gratuita](https://aistudio.google.com/docs/pricing#gemini-3.5-flash-lite), [claves](https://aistudio.google.com/docs/api-key) y [compatibilidad REST](https://aistudio.google.com/docs/openai).
 
