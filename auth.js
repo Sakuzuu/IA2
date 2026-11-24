@@ -156,6 +156,37 @@
       win.StudyFlowDiagnosticController = null;
     }
 
+    function initializeDiagnosticUI() {
+      destroyDiagnosticUI();
+      const section = doc.getElementById("diagnosticSection");
+      if (!section) return;
+      const status = doc.getElementById("diagnosticStatus");
+      const retry = doc.getElementById("diagnosticRetry");
+      section.hidden = false;
+      if (retry) { retry.hidden = true; retry.onclick = null; }
+      try {
+        if (typeof win.StudyFlowDiagnostic?.mount !== "function") throw new Error("diagnostic-module-unavailable");
+        win.StudyFlowDiagnosticController = win.StudyFlowDiagnostic.mount({ document: doc, client, userId: activeUserId });
+      } catch (_) {
+        section.hidden = false;
+        if (status) {
+          status.hidden = false;
+          status.className = "diagnostic-status is-error";
+          status.textContent = "No se pudo iniciar el diagnóstico. Pulsa «Volver a cargar diagnóstico» para reintentarlo.";
+        }
+        if (retry) {
+          retry.hidden = false;
+          retry.onclick = () => {
+            if (typeof win.StudyFlowDiagnostic?.mount !== "function") return win.location.reload();
+            initializeDiagnosticUI();
+          };
+        }
+      }
+      const link = doc.querySelector('a[data-account-nav][href="#diagnosticSection"]');
+      if (link) link.hidden = false;
+      if (win.location?.hash === "#diagnosticSection" && typeof section.scrollIntoView === "function") section.scrollIntoView({ block: "start" });
+    }
+
     function destroyFriendsUI() {
       if (win.StudyFlowFriendsController && typeof win.StudyFlowFriendsController.destroy === "function") {
         win.StudyFlowFriendsController.destroy();
@@ -194,6 +225,8 @@
     }
 
     async function revealApp(profile) {
+      if (activeUserId !== profile.id) return;
+      const openingUserId = activeUserId;
       showApp("account");
       accountAppOpenFor = activeUserId || profile.id;
       const clearButton = doc.getElementById("clearSession");
@@ -209,6 +242,7 @@
         if (typeof chessSection.focus === "function") chessSection.focus({ preventScroll: true });
       });
       doc.getElementById("auth-logout-from-app").addEventListener("click", handleSignOut);
+      initializeDiagnosticUI();
       if (!win.StudyFlowCloud || !win.StudyFlowApp || typeof win.StudyFlowApp.connectCloud !== "function") {
         setCloudSyncStatus("No se pudo inicializar la sincronización académica. Recarga la página.", "error");
         return;
@@ -220,6 +254,7 @@
       } catch (_) {
         setCloudSyncStatus("No se pudo inicializar la sincronización académica. Recarga la página.", "error");
       }
+      if (activeUserId !== openingUserId || app.hidden) return;
       if (win.StudyFlowFriends) {
         try {
           destroyFriendsUI();
@@ -258,13 +293,6 @@
             chessMessage.textContent = "No se pudo inicializar la sección de ajedrez. Recarga la página.";
           }
         }
-      }
-      if (activeUserId !== profile.id) return;
-      if (win.StudyFlowDiagnostic) {
-        destroyDiagnosticUI();
-        win.StudyFlowDiagnosticController = win.StudyFlowDiagnostic.mount({
-          document: doc, client: client, userId: activeUserId
-        });
       }
       doc.querySelectorAll("[data-account-nav]").forEach(link => { link.hidden = false; });
     }
@@ -317,7 +345,9 @@
       const result = await service.getProfile(user.id);
       if (token !== changeToken) return;
       if (result.error || !result.data) { showAuth(); renderAuth(result.error ? friendlyError(result.error) : "Tu cuenta existe, pero el perfil no aparece. Ejecuta supabase/schema.sql.", "error", "login"); return; }
-      recoveryMode = false; showProfile(result.data, user);
+      recoveryMode = false;
+      if (win.location?.hash === "#diagnosticSection") void revealApp(result.data);
+      else showProfile(result.data, user);
     }
     async function handleSignOut() {
       const result = await service.signOut();
