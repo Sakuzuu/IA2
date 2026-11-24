@@ -14,6 +14,7 @@ test("Postgres: aislamiento, corrección, adaptación y persistencia",{skip:!url
  sql("create role anon; create role authenticated; create schema auth; create table auth.users(id uuid primary key); create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$; grant usage on schema auth to authenticated; grant execute on function auth.uid() to authenticated; insert into auth.users values("+literal(uid)+"),("+literal(other)+");");
  sql(fs.readFileSync(new URL("../supabase/ia1.sql",import.meta.url),"utf8"));
  sql(fs.readFileSync(new URL("../supabase/ia2.sql",import.meta.url),"utf8"));
+ sql(fs.readFileSync(new URL("../supabase/ia3.sql",import.meta.url),"utf8"));
  sql("update studyflow_diagnostic.ai_settings set server_secret_hash=encode(sha256(convert_to('test-server','UTF8')),'hex') where id;");
  const bank=JSON.parse(fs.readFileSync(new URL("../supabase/seed/diagnostic-questions.json",import.meta.url)));
  await t.test("soluciones y escrituras bloqueadas al cliente",()=>{
@@ -114,6 +115,41 @@ test("Postgres: aislamiento, corrección, adaptación y persistencia",{skip:!url
   assert.equal(call("list").length,1);assert.throws(()=>call("read",{},other));
   assert.equal(sql("select count(*) from studyflow_diagnostic.ai_attempts;"),"1");
   s=rpc("next",s.id,{question_id:q.id});
+ });
+ await t.test("IA3: informe personal, sesión finalizada, evidencia, cuotas y aislamiento",()=>{
+  const sid=s.id;
+  const call=(action,extra={},user=uid)=>{
+   const values=[literal(action),literal(sid),extra.secret===undefined?"null":literal(extra.secret),extra.lease?literal(extra.lease):"null",extra.analysis?literal(JSON.stringify(extra.analysis))+"::jsonb":"null",extra.model?literal(extra.model):"null",literal(extra.reflection||""),literal('{'+(extra.photoIds||[]).join(',')+'}')+"::text[]"];
+   return JSON.parse(sql("begin;set local request.jwt.claim.sub="+literal(user)+";set local role authenticated;select public.diagnostic_ai_report("+values.join(',')+");commit;"));
+  };
+  assert.throws(()=>call('prepare',{secret:'test-server'}),/SESSION_NOT_COMPLETED/);
+  s=rpc('finish',sid);
+  const initial=call('read');assert.equal(initial.status,'absent');assert.ok(initial.questions.length);
+  const qid=initial.questions[0].id;
+  assert.throws(()=>call('read',{},other),/SESSION_NOT_FOUND/);
+  assert.throws(()=>call('prepare',{secret:'wrong'}),/SERVER_AUTH_REQUIRED/);
+  assert.throws(()=>call('prepare',{secret:'test-server',photoIds:['unknown']}),/INVALID_PHOTO_REFERENCE/);
+  const before=Number(sql("select count(*) from studyflow_diagnostic.ai_attempts;"));
+  const prepared=call('prepare',{secret:'test-server',photoIds:[qid]});assert.equal(prepared.context.answers[0].question_id,qid);assert.ok(prepared.context.answers[0].verified_solution);assert.deepEqual(prepared.context.photo_question_ids,[qid]);
+  assert.throws(()=>call('prepare',{secret:'test-server'}),/REVIEW_IN_PROGRESS/);
+  const analysis=JSON.parse(fs.readFileSync(new URL('./fixtures/personal-report.json',import.meta.url))).analysis;
+  analysis.strengths=[];analysis.improvements[0].question_id=qid;
+  const bad=structuredClone(analysis);bad.improvements[0].question_id='stolen';
+  assert.throws(()=>call('complete',{secret:'test-server',lease:prepared.lease,analysis:bad,model:'gemini-3.5-flash-lite'}),/INVALID_EVIDENCE/);
+  assert.equal(call('complete',{secret:'test-server',lease:prepared.lease,analysis,model:'gemini-3.5-flash-lite'}).status,'completed');
+  assert.deepEqual(call('read').analysis,analysis);assert.equal(call('prepare',{secret:'test-server'}).cached,true);assert.equal(Number(sql("select count(*) from studyflow_diagnostic.ai_attempts;")),before+1);
+  assert.equal(sql("begin;set local request.jwt.claim.sub="+literal(other)+";set local role authenticated;select count(*) from public.diagnostic_ai_reports;commit;"),'0');
+  assert.throws(()=>sql("set role authenticated;insert into public.diagnostic_ai_reports(session_id,user_id,status) values("+literal(sid)+","+literal(uid)+",'completed');"));
+  s=rpc('start',null,{topics:['chain'],minutes:15});
+ });
+ await t.test("IA3: una sesión antigua admite foto en vez de transcribir y respeta el límite compartido",()=>{
+  let old=rpc('start',null,{topics:['basics'],minutes:10},other),qid=old.question.id;
+  old=rpc('answer',old.id,{question_id:qid,option:'skip'},other);old=rpc('finish',old.id,{},other);
+  const call=ids=>JSON.parse(sql("begin;set local request.jwt.claim.sub="+literal(other)+";set local role authenticated;select public.diagnostic_ai_report('prepare',"+literal(old.id)+",'test-server',null,null,null,'',"+literal('{'+ids.join(',')+'}')+"::text[]);commit;"));
+  assert.throws(()=>call([]),/PROCEDURE_REQUIRED/);assert.equal(call([qid]).status,'pending');
+  sql("insert into studyflow_diagnostic.ai_attempts(user_id) select "+literal(other)+" from generate_series(1,9);");
+  sql("update public.diagnostic_ai_reports set status='failed' where session_id="+literal(old.id));
+  assert.throws(()=>call([qid]),/USER_DAILY_LIMIT/);
  });
  await t.test("IA2: el límite diario se aplica en la base de datos",()=>{
   const q=bank.find(q=>q.id===s.question.id);

@@ -200,7 +200,7 @@
     }
 
     function diagnosticEntry(buttonMarkup, needsLogin) {
-      return `<aside class="auth-diagnostic-entry" aria-label="Diagnóstico personalizado con IA"><p class="eyebrow">CÁLCULO · DERIVADAS</p><h2>Diagnóstico personalizado con IA</h2><p>Elige los temas y el tiempo. Resuelve preguntas que se adaptan a tus respuestas y pide a la IA que revise tus pasos.</p>${buttonMarkup}<small class="auth-small">${needsLogin ? "Inicia sesión para guardar tu diagnóstico y tus análisis." : "Tus respuestas y análisis se guardan en tu cuenta."}</small></aside>`;
+      return `<aside class="auth-diagnostic-entry" aria-label="Diagnóstico personalizado con IA"><p class="eyebrow">CÁLCULO · DERIVADAS</p><h2>Diagnóstico personalizado con IA</h2><p>Elige los temas y el tiempo. Muestra tus pasos con fotos o texto. Al terminar, recibirás un diagnóstico de IA con errores concretos y un plan de mejora.</p>${buttonMarkup}<small class="auth-small">${needsLogin ? "Inicia sesión para guardar tu diagnóstico y tus análisis." : "Tus respuestas y análisis se guardan en tu cuenta."}</small></aside>`;
     }
 
     function renderAuth(message, kind, viewName) {

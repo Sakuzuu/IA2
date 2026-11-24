@@ -18,6 +18,20 @@
   function createService(client, options) {
     const fetcher = options?.fetch || (typeof fetch === "function" ? fetch.bind(globalThis) : null);
     return {
+      async readReport(sessionId) {
+        const result=await client.rpc('diagnostic_ai_report',{p_action:'read',p_session_id:sessionId});
+        if(result.error)throw result.error;return result.data;
+      },
+      async diagnose(sessionId,{adultConfirmed=false,reflection='',photos=[]}={}) {
+        if(!adultConfirmed)throw new Error('Confirma que tienes 18 años o más para generar el diagnóstico con IA.');
+        const auth=await client.auth.getSession(),token=auth.data?.session?.access_token;
+        if(!token)throw new Error('Inicia sesión para generar tu diagnóstico.');
+        const response=await fetcher('/api/diagnostic/report',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({session_id:sessionId,adult_confirmed:true,reflection,photos}),signal:AbortSignal.timeout(55000)});
+        let result;try{result=await response.json();}catch{throw new Error('No se pudo leer el diagnóstico. Tus respuestas se conservan; vuelve a intentarlo.');}
+        if(!response.ok)throw new Error(result.error?.message||'No se pudo generar el diagnóstico personal.');
+        if(result.status!=='completed'||!result.analysis)throw new Error('El diagnóstico no terminó correctamente. Vuelve a intentarlo.');
+        return result;
+      },
       async act(action, sessionId, payload) {
         const result = await client.rpc("diagnostic_action", { p_action: action, p_session_id: sessionId || null, p_payload: payload || {} });
         if (result.error) throw result.error;
@@ -73,6 +87,8 @@
     let state = null, busy = false, destroyed = false, deadlineRequested = false;
     let history = [];
     let aiReviews = [], aiReview = null, aiError = "", aiBusy = false, aiGeneration = 0, adultConfirmed = false;
+    const personalFactory=options.personalFactory||doc.defaultView?.StudyFlowPersonalDiagnostic;
+    const personal=personalFactory?.mount({document:doc,service,userId,storage,preparePhoto:options.preparePhoto});
     section.hidden = false;
     function key() { return state && state.question ? "studyflow:diagnostic:draft:" + userId + ":" + state.id + ":" + state.question.id : null; }
     function readDraft() { try { return JSON.parse(storage && key() && storage.getItem(key()) || "{}"); } catch (_) { return {}; } }
@@ -92,6 +108,7 @@
     }
     function aiHtml(feedback) {
       if(!feedback) return "";
+      if(personal)return '<aside class="diagnostic-ai"><strong>Tu diagnóstico personal se prepara al finalizar.</strong><p>La IA analizará las respuestas, tus pasos y las fotos adjuntas para decirte qué mejorar y cómo practicarlo.</p></aside>';
       const labels={correct:"Razonamiento consistente",partial:"Razonamiento parcial",incorrect:"Hay un error en el procedimiento",unclear:"Necesitamos más detalle"};
       const review=aiReview?.status==="completed"?aiReview.analysis:null;
       const canAnalyze=String(feedback.explanation||"").trim().length>=10;
@@ -113,18 +130,19 @@
       }catch(error){if(!destroyed&&generation===aiGeneration)aiError=error.message||"No se pudo completar el análisis. Vuelve a intentarlo.";}
       finally{if(!destroyed&&generation===aiGeneration){aiBusy=false;render();}}
     }
-    function render() {
+    function render() {renderBody();personal?.update(state);}
+    function renderBody() {
       if (destroyed) return;
       if (!state) {
         view.innerHTML = '<div class="diagnostic-intro"><div><h3 tabindex="-1" data-diagnostic-focus>Configura tu diagnóstico</h3><p>Responde hasta 10 preguntas de cálculo. La dificultad cambia con tus respuestas y puedes pedir pistas.</p><p class="muted">Tus respuestas se guardan después de cada envío. Si recargas, podrás retomar la sesión dentro del tiempo elegido.</p></div><div class="diagnostic-overview"><strong>27 preguntas verificadas</strong><span>3 temas · 3 niveles</span><span>Resultados por concepto</span></div></div>' +
           '<form id="diagnosticSetupForm" class="diagnostic-setup"><label for="diagnosticSubject">Materia</label><select id="diagnosticSubject" disabled><option>Cálculo · Derivadas</option></select><fieldset><legend>¿Qué quieres practicar?</legend>' +
           Object.entries(TOPICS).map(([id,label]) => '<label class="diagnostic-check"><input type="checkbox" name="topic" value="' + id + '" checked><span>' + label + '</span></label>').join("") +
-          '</fieldset><label for="diagnosticDuration">Tiempo disponible</label><select id="diagnosticDuration" name="minutes"><option value="10">10 minutos</option><option value="15" selected>15 minutos</option><option value="20">20 minutos</option></select><button class="button" type="submit">Comenzar mi diagnóstico</button></form><p class="diagnostic-note">La dificultad se adapta con reglas verificadas. Después de responder, puedes pedir a la IA que analice tu procedimiento.</p>' + historyHtml();
+          '</fieldset><label for="diagnosticDuration">Tiempo disponible</label><select id="diagnosticDuration" name="minutes"><option value="10">10 minutos</option><option value="15" selected>15 minutos</option><option value="20">20 minutos</option></select><div id="diagnosticAiSetup"></div><button class="button" type="submit">Comenzar mi diagnóstico con IA</button><button class="button button-secondary" type="button" data-diag="practice">Solo practicar, sin IA</button></form><p class="diagnostic-note">Al finalizar, la IA analizará tus pasos escritos o fotografiados y preparará tu plan de mejora.</p>' + historyHtml();
         return;
       }
       if (state.status === "completed") {
         const saved=aiReviews.length?'<section class="diagnostic-ai"><h3>Análisis de IA guardados</h3>'+aiReviews.map(item=>'<details><summary>'+escapeHtml(item.question)+'</summary><p>'+escapeHtml(item.analysis.summary)+'</p>'+(item.analysis.first_error?'<p><strong>Primer error:</strong> '+escapeHtml(item.analysis.first_error)+'</p>':"")+'<p><strong>Siguiente paso:</strong> '+escapeHtml(item.analysis.next_step)+'</p><p><strong>Práctica:</strong> '+escapeHtml(item.analysis.practice)+'</p></details>').join("")+'</section>':"";
-        view.innerHTML = renderReport(state) + saved + historyHtml(); return;
+        view.innerHTML = '<details class="diagnostic-history"><summary>Ver resultados de las respuestas y análisis por ejercicio</summary>'+renderReport(state)+saved+'</details>'+historyHtml(); return;
       }
       const q = state.question, feedback = state.feedback, draft = readDraft();
       if (!q) { view.innerHTML = '<p>No hay una pregunta disponible.</p><button class="button" type="button" data-diag="retry">Volver a cargar</button>'; return; }
@@ -135,15 +153,15 @@
         '<form id="diagnosticAnswerForm"><fieldset ' + (feedback ? "disabled" : "") + '><legend>Selecciona la derivada</legend><div class="diagnostic-options">' + q.options.map(option =>
           '<label class="diagnostic-option' + (feedback && option.id === feedback.correct_option ? " is-correct" : "") + '"><input type="radio" name="answer" value="' + escapeHtml(option.id) + '" ' +
           (selected === option.id ? "checked" : "") + '><span><strong>' + option.id.toUpperCase() + '</strong> ' + escapeHtml(option.text) + '</span></label>').join("") +
-        '</div><label for="diagnosticExplanation">¿Cómo llegaste a tu respuesta? <span class="muted">(opcional)</span></label><textarea id="diagnosticExplanation" maxlength="2000" rows="3" placeholder="Escribe tu procedimiento…">' +
-        escapeHtml(feedback ? feedback.explanation : draft.explanation) + '</textarea><p class="diagnostic-note">Incluye al menos 10 caracteres si quieres pedir análisis con IA después de responder. La IA no cambia tu calificación.</p></fieldset>' +
-        (!feedback ? '<div class="diagnostic-actions"><button class="button" type="submit">Comprobar respuesta</button><button class="button button-secondary" type="button" data-diag="hint" ' +
+        '</div><label for="diagnosticExplanation">¿Cómo llegaste a tu respuesta? <span class="muted">(texto o foto)</span></label><textarea id="diagnosticExplanation" maxlength="2000" rows="3" placeholder="Escribe tu procedimiento…">' +
+        escapeHtml(feedback ? feedback.explanation : draft.explanation) + '</textarea><p class="diagnostic-note">Adjunta una foto de tus pasos o escribe al menos 10 caracteres para el diagnóstico con IA. Si no sabes empezar, pulsa «No sé todavía».</p></fieldset>' +
+        '<div id="diagnosticPhotoAttachment"></div>'+(!feedback ? '<div class="diagnostic-actions"><button class="button" type="submit">Comprobar respuesta</button><button class="button button-secondary" type="button" data-diag="hint" ' +
           (q.hints.length >= 2 ? "disabled" : "") + '>Pedir pista (' + q.hints.length + '/2)</button><button class="button button-secondary" type="button" data-diag="skip">No sé todavía</button></div>' : "") + '</form>' +
         (q.hints.length ? '<aside class="diagnostic-hints"><strong>Pistas utilizadas</strong><ol>' + q.hints.map(hint => '<li>' + escapeHtml(hint) + '</li>').join("") + '</ol></aside>' : "") +
         (feedback ? '<div class="diagnostic-feedback ' + (feedback.correct ? "is-success" : "is-review") + '"><h4>' + escapeHtml(feedback.message) + '</h4><p>' + escapeHtml(feedback.solution) +
           '</p><p>' + (feedback.hints_used ? "Resolviste con apoyo de pistas." : "Sin pistas utilizadas.") + '</p><button class="button" type="button" data-diag="next">' +
           (Number(state.answered) >= 10 ? "Ver mi diagnóstico" : "Continuar") + '</button></div>' : "") +
-        aiHtml(feedback) + '<div class="diagnostic-actions diagnostic-footer"><button class="button button-secondary" type="button" data-diag="finish">Finalizar y ver resultados</button><span class="muted">Se evaluará solo lo que hayas respondido.</span></div>';
+        aiHtml(feedback) + '<div class="diagnostic-actions diagnostic-footer"><button class="button button-secondary" type="button" data-diag="finish">Finalizar y recibir mi diagnóstico</button><span class="muted">Se evaluará solo lo que hayas respondido.</span></div>';
       tick();
     }
     async function run(action, payload, sessionId) {
@@ -197,10 +215,12 @@
       if (event.target.id === "diagnosticSetupForm") {
         const topics = Array.from(view.querySelectorAll('input[name="topic"]:checked')).map(input => input.value);
         if (!topics.length) return message("Selecciona al menos un tema.",true);
+        if(personal&&!personal.acceptSetup(view))return message('Confirma tu edad y el envío a Gemini para recibir el diagnóstico con IA, o elige «Solo practicar, sin IA».',true);
         return run("start", { topics, minutes: Number(doc.getElementById("diagnosticDuration").value) }, null);
       }
       const option = view.querySelector('input[name="answer"]:checked')?.value;
       if (!option) return message("Selecciona una respuesta o pulsa «No sé todavía».",true);
+      if(personal&&!personal.canSubmit(state.question.id,doc.getElementById('diagnosticExplanation').value))return message('Sube una foto de tus pasos o escribe al menos 10 caracteres de tu procedimiento para que la IA pueda analizar cómo resolviste.',true);
       saveDraft();
       return run("answer", { question_id: state.question.id, option, explanation: doc.getElementById("diagnosticExplanation").value });
     }
@@ -208,6 +228,11 @@
       const button = event.target.closest && event.target.closest("[data-diag]");
       if (!button || !view.contains(button) || busy) return;
       const action = button.dataset.diag;
+      if(action==='practice'){
+        const topics=Array.from(view.querySelectorAll('input[name="topic"]:checked')).map(input=>input.value);
+        if(!topics.length)return message('Selecciona al menos un tema.',true);
+        personal?.practice();return void run('start',{topics,minutes:Number(doc.getElementById('diagnosticDuration').value)},null);
+      }
       if(action === "analyze") return void analyze();
       if (action === "new") { state=null; render(); focus(); return; }
       if (action === "history") return void run("load",{},button.dataset.session);
@@ -226,6 +251,7 @@
     const ready = run("load",{},null);
     return { ready, destroy() {
       destroyed=true; aiGeneration++; clearInterval(interval); clearDraft();
+      personal?.destroy();
       if (retry) retry.removeEventListener("click",retryLoad);
       view.removeEventListener("submit",submit); view.removeEventListener("click",click);
       view.removeEventListener("input",saveDraft); view.removeEventListener("change",saveDraft);

@@ -41,6 +41,11 @@ jobs:
           node --check chess-ui.js
           node --check supabase-config.js
           node --check diagnostic.js
+          node --check diagnostic-photos.js
+          node --check diagnostic-report.js
+          node --check server/diagnostic-report.mjs
+          node --check server/diagnostic-photos.mjs
+          node --check api/diagnostic/report.mjs
           node --check server/diagnostic-ai.mjs
           node --check api/diagnostic/evaluate.mjs
       - name: Install chess rules engine for tests
