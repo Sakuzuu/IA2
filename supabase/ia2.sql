@@ -45,8 +45,8 @@ begin
  if p_action not in ('read','list','prepare','complete','fail') or p_action is null then raise exception 'INVALID_ACTION'; end if;
  if p_action='list' then
   if not exists(select 1 from public.diagnostic_sessions where id=p_session_id and user_id=uid) then raise exception 'ANSWER_NOT_FOUND' using errcode='42501'; end if;
-  return (select coalesce(jsonb_agg(jsonb_build_object('question',q.prompt,'analysis',r.analysis,'model',r.model,'reviewed_at',r.reviewed_at) order by r.reviewed_at),'[]'::jsonb)
-    from public.diagnostic_ai_reviews r join public.diagnostic_questions q on q.id=r.question_id where r.session_id=p_session_id and r.user_id=uid and r.status='completed');
+  return (select coalesce(jsonb_agg(jsonb_build_object('question',catalog.prompt,'analysis',r.analysis,'model',r.model,'reviewed_at',r.reviewed_at) order by r.reviewed_at),'[]'::jsonb)
+    from public.diagnostic_ai_reviews r join public.diagnostic_questions catalog on catalog.id=r.question_id where r.session_id=p_session_id and r.user_id=uid and r.status='completed');
  end if;
  select * into answer_row from public.diagnostic_answers where session_id=p_session_id and question_id=p_question_id and user_id=uid;
  if not found then raise exception 'ANSWER_NOT_FOUND' using errcode='42501'; end if;
@@ -99,3 +99,6 @@ returns jsonb language sql security invoker set search_path='' as $$
 $$;
 revoke all on function public.diagnostic_ai_review(text,uuid,text,text,uuid,jsonb,text) from public,anon;
 grant execute on function public.diagnostic_ai_review(text,uuid,text,text,uuid,jsonb,text) to authenticated;
+
+create policy diagnostic_ai_settings_no_direct_read on studyflow_diagnostic.ai_settings for select to authenticated using(false);
+create policy diagnostic_ai_attempts_no_direct_read on studyflow_diagnostic.ai_attempts for select to authenticated using(false);
