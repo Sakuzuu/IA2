@@ -3,12 +3,13 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {createRequire} from 'node:module';
 import Auth from '../auth.js';
-const require=createRequire(import.meta.url),{JSDOM}=require('jsdom'),Diagnostic=require('../diagnostic.js');
+const require=createRequire(import.meta.url),{JSDOM}=require('jsdom'),Diagnostic=require('../diagnostic.js'),Workspace=require('../workspace.js');
 const flush=()=>new Promise(resolve=>setImmediate(resolve));
 
 async function account({hash='',diagnostic=Diagnostic,academic=true,loggedIn=true}={}) {
  const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
  const dom=new JSDOM(html,{url:'https://studyflow.test/'+hash}),win=dom.window,doc=win.document;
+ win.scrollTo=()=>{};win.StudyFlowWorkspace=Workspace.mount({document:doc,window:win});
  const user={id:'student-1',email:'student@example.test'},profile={id:user.id,username:'student',display_name:'Estudiante'};
  let finishCloud,authChanged,currentSession=loggedIn?{user,access_token:'test-access-token'}:null;
  const client={auth:{getSession:async()=>({data:{session:currentSession}}),onAuthStateChange:callback=>{authChanged=callback;return {data:{subscription:{unsubscribe(){}}}};}},from:()=>({select:()=>({eq:()=>({maybeSingle:async()=>({data:profile,error:null})})})}),rpc:async(name,args)=>({data:args.p_action==='history'?[]:null,error:null})};
@@ -19,7 +20,7 @@ async function account({hash='',diagnostic=Diagnostic,academic=true,loggedIn=tru
  win.StudyFlowDiagnostic=diagnostic;
  Auth.initBrowser({document:doc,window:win,config:{url:'https://test.supabase.co',publishableKey:'sb_publishable_test'},sdk:{createClient:()=>client}});
  await flush();
- return {win,doc,client,async open(){doc.getElementById('auth-enter-app').click();await flush();},async signIn(){currentSession={user,access_token:'test-access-token'};authChanged('SIGNED_IN',currentSession);await flush();},async signOut(){currentSession=null;authChanged('SIGNED_OUT',null);await flush();},async finish(){finishCloud?.({error:null});await flush();},async close(){finishCloud?.({error:null});await flush();win.StudyFlowDiagnosticController?.destroy();dom.window.close();}};
+ return {win,doc,client,async open(){doc.querySelector('.section-nav a[href="#diagnosticSection"]').click();await flush();},async signIn(){currentSession={user,access_token:'test-access-token'};authChanged('SIGNED_IN',currentSession);await flush();},async signOut(){currentSession=null;authChanged('SIGNED_OUT',null);await flush();},async finish(){finishCloud?.({error:null});await flush();},async close(){finishCloud?.({error:null});await flush();win.StudyFlowDiagnosticController?.destroy();dom.window.close();}};
 }
 
 test('el diagnóstico aparece al abrir la cuenta aunque las notas sigan cargando',async()=>{
@@ -113,12 +114,16 @@ test('desde el botón del perfil se configura el diagnóstico, responde y obtien
   review={status:'completed',analysis,model:'gemini-3.5-flash-lite'};
   return new Response(JSON.stringify(review),{status:200,headers:{'Content-Type':'application/json'}});
  }});
+ // Replace the fixture's initial controller with the service under test.
+ a.win.StudyFlowDiagnosticController.destroy();a.win.StudyFlowDiagnosticController=null;
  a.win.StudyFlowDiagnostic={mount:options=>Diagnostic.mount({...options,service})};
  try {
+  a.doc.getElementById('auth-open-profile').click();await flush();
   const entry=a.doc.getElementById('auth-enter-diagnostic');
   assert.ok(entry,'El perfil debe ofrecer una entrada directa');entry.click();await flush();
   assert.equal(a.win.location.hash,'#diagnosticSection');
-  assert.ok(a.doc.querySelector('.hero a[href="#diagnosticSection"]'));
+  assert.ok(a.doc.querySelector('.section-nav a[href="#diagnosticSection"]'));
+  assert.equal(a.doc.querySelector('[data-workspace-view="diagnostic"]').hidden,false);
   assert.ok(a.doc.getElementById('diagnosticSection').compareDocumentPosition(a.doc.getElementById('summary'))&a.win.Node.DOCUMENT_POSITION_FOLLOWING);
   a.doc.querySelectorAll('input[name="topic"]').forEach(el=>{el.checked=el.value==='chain';});
   a.doc.getElementById('diagnosticDuration').value='10';
@@ -132,5 +137,23 @@ test('desde el botón del perfil se configura el diagnóstico, responde y obtien
   assert.match(a.doc.querySelector('.diagnostic-ai').textContent,/Falta la derivada/);
   a.doc.querySelector('[data-diag="finish"]').click();await flush();
   assert.match(a.doc.getElementById('diagnosticView').textContent,/Análisis de IA guardados/);
+ }finally{await a.close();}
+});
+
+test('entrar abre el resumen directamente y consultar el perfil conserva la práctica en curso',async()=>{
+ const a=await account();
+ try {
+  assert.equal(a.doc.getElementById('studyflow-auth-root').hidden,true);
+  assert.equal(a.doc.querySelector('[data-workspace-view="home"]').hidden,false);
+  const controller=a.win.StudyFlowDiagnosticController;
+  a.doc.getElementById('auth-open-profile').click();await flush();
+  assert.equal(a.doc.getElementById('studyflow-auth-root').hidden,false);
+  a.doc.getElementById('auth-enter-app').click();await flush();
+  assert.equal(a.win.StudyFlowDiagnosticController,controller,'Consultar la privacidad no debe borrar fotos o respuestas de la sesión');
+  a.doc.querySelector('.section-nav a[href="#workspace"]').click();
+  a.doc.querySelector('[data-open-dialog="subjectDialog"]').click();
+  assert.equal(a.doc.getElementById('subjectDialog').open,true);
+  await a.signOut();
+  assert.equal(a.doc.getElementById('subjectDialog').open,false,'Salir debe cerrar las ventanas de la cuenta');
  }finally{await a.close();}
 });

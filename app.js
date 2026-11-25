@@ -203,7 +203,7 @@
     const render = () => {
       document.documentElement.dataset.theme = state.theme;
       els.themeToggle.setAttribute("aria-pressed", String(state.theme === "dark"));
-      els.themeToggle.textContent = state.theme === "dark" ? "☀️ Modo claro" : "🌙 Modo oscuro";
+      els.themeToggle.textContent = state.theme === "dark" ? "Cambiar a modo claro" : "Cambiar a modo oscuro";
       els.goal.value = state.goal;
       els.goalDisplay.textContent = `${state.goal}/100`;
       els.subjectCount.textContent = String(state.subjects.length);
@@ -220,15 +220,15 @@
         `card status-card status-${goalStatus === "below" ? "warning" : goalStatus === "met" ? "success" : "neutral"}`;
       if (goalStatus === "below") {
         const difference = round(state.goal - average);
-        els.statusTitle.textContent = "⚠️ Tu promedio está por debajo de la meta";
+        els.statusTitle.textContent = "Tu promedio está por debajo de la meta";
         els.statusText.textContent = `Te faltan ${difference} puntos para alcanzar ${state.goal}/100.`;
       } else if (goalStatus === "met") {
-        els.statusTitle.textContent = "✅ Meta alcanzada";
+        els.statusTitle.textContent = "Meta alcanzada";
         els.statusText.textContent = `Tu promedio supera o iguala la meta de ${state.goal}/100.`;
       } else {
-        els.statusTitle.textContent = "Añade una nota para empezar.";
+        els.statusTitle.textContent = "Tu siguiente paso";
         els.statusText.textContent =
-          "El aviso aparecerá automáticamente cuando haya un promedio que comparar.";
+          "Registra una nota para conocer tu punto de partida.";
       }
 
       if (state.subjects.length === 0) {
@@ -239,7 +239,7 @@
           const avg = calculateSubjectAverage(subject.id, state.grades);
           return `<div class="list-item"><div><strong>${escapeHtml(subject.name)}</strong><small>${
             avg === null ? "Sin notas" : `Promedio: ${avg}/100`
-          }</small></div><button class="delete-button" type="button" data-delete-subject="${subject.id}">Eliminar</button></div>`;
+          }</small></div><details class="row-menu"><summary aria-label="Opciones de ${escapeHtml(subject.name)}">···</summary><button class="delete-button" type="button" data-delete-subject="${subject.id}">Eliminar materia</button></details></div>`;
         }).join("");
       }
 
@@ -260,7 +260,7 @@
           const subject = state.subjects.find((item) => item.id === grade.subjectId);
           return `<div class="list-item"><div><strong>${grade.value}/100</strong><small>${
             escapeHtml(subject ? subject.name : "Materia")
-          } · ${escapeHtml(grade.label || "Sin descripción")} · ${escapeHtml(formatDate(grade.date))}</small></div><button class="delete-button" type="button" data-delete-grade="${grade.id}">Eliminar</button></div>`;
+          } · ${escapeHtml(grade.label || "Sin descripción")} · ${escapeHtml(formatDate(grade.date))}</small></div><details class="row-menu"><summary aria-label="Opciones de la nota de ${escapeHtml(subject ? subject.name : "materia")}">···</summary><button class="delete-button" type="button" data-delete-grade="${grade.id}">Eliminar nota</button></details></div>`;
         }).join("");
       }
 
@@ -290,7 +290,14 @@
         els.annualAveragesTable.innerHTML = `<table><thead><tr><th>Año académico</th><th>Promedio anual</th><th>Estado</th></tr></thead><tbody>${annualRows}</tbody></table>`;
       }
       renderCalendar();
+      notify("studyflow:updated");
     };
+
+    function notify(name, detail) {
+      if (document.defaultView?.CustomEvent && typeof document.dispatchEvent === "function") {
+        document.dispatchEvent(new document.defaultView.CustomEvent(name, { detail }));
+      }
+    }
 
     els.goalForm.addEventListener("submit", (event) => {
       event.preventDefault();
@@ -302,6 +309,7 @@
       state.goal = round(value);
       setError(els.goalError, "");
       render();
+      notify("studyflow:saved", { kind: "goal" });
     });
 
     els.subjectForm.addEventListener("submit", async (event) => {
@@ -338,6 +346,7 @@
       setError(els.subjectError, "");
       render();
       els.subjectName.focus();
+      notify("studyflow:saved", { kind: "subject" });
     });
 
     els.gradeForm.addEventListener("submit", async (event) => {
@@ -401,6 +410,7 @@
       setError(els.gradeError, "");
       render();
       els.gradeValue.focus();
+      notify("studyflow:saved", { kind: "grade" });
     });
 
     els.subjectsList.addEventListener("click", async (event) => {

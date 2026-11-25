@@ -4,7 +4,7 @@ Diagnóstico personal de cálculo con Gemini y lectura de fotos de procedimiento
 
 ## Uso
 
-En la pantalla de acceso, pulsa **Abrir diagnóstico personalizado**. En el perfil puedes pulsar **Configurar mi diagnóstico**. El formulario también aparece al principio de la aplicación.
+Al entrar, se abre tu resumen. Pulsa **Empezar mi diagnóstico** o **Diagnóstico IA** en la navegación (en móvil, **IA**). En la pantalla de acceso también está **Abrir diagnóstico personalizado**. El enlace directo `/#diagnosticSection` sigue disponible.
 
 1. Elige temas y tiempo. Confirma 18 años o más y el análisis con Gemini, o elige la práctica sin IA.
 2. Responde y muestra cómo lo resolviste: escribe los pasos o usa **Tomar o subir una foto de tus pasos**. Una foto permite responder sin transcribir. Puedes usar hasta 10 fotos, una por ejercicio; se ajustan de tamaño en el navegador.
@@ -14,6 +14,14 @@ En la pantalla de acceso, pulsa **Abrir diagnóstico personalizado**. En el perf
 Los informes se guardan en tu cuenta. Las fotos solo se mantienen en memoria en la pestaña y se envían al solicitar el informe; no se guardan en la base de datos. Al recargar o cambiar de sesión debes adjuntarlas de nuevo. El texto de la lectura sí se guarda con el informe.
 
 También puedes abrir una sesión anterior, adjuntar una foto correspondiente a sus ejercicios o describir cómo los resolviste, y generar el diagnóstico sin repetir el examen. Un informe completado se recupera desde la caché sin otra llamada a Gemini.
+
+## Interfaz IA2.4
+
+Cinco destinos muestran una tarea a la vez: Resumen, Diagnóstico IA, Materias y notas, Calendario y Comunidad. Amigos y ajedrez comparten esta última sección. Los enlaces conservan el destino al recargar y funcionan con atrás y adelante del navegador.
+
+Los formularios de materias, notas y meta se abren en diálogos nativos con foco contenido, Escape y retorno al control de origen. Registrar la primera nota guía primero a crear una materia. Los errores de validación o conexión mantienen el formulario y sus datos. Las acciones de eliminar y la tienda de fondos quedan detrás de controles secundarios.
+
+Cuenta, privacidad y modo claro/oscuro se reúnen en el menú del usuario. Entrar ya no exige pasar por una pantalla intermedia de perfil. Consultar la cuenta o cambiar de sección conserva el diagnóstico y sus fotos en memoria. El diseño usa lavanda, superficies translúcidas, navegación inferior en móvil y movimiento reducido según la preferencia del dispositivo.
 
 ## Integración
 

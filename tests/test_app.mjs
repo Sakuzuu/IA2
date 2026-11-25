@@ -56,7 +56,7 @@ test("la interfaz solo depende de HTML, CSS y JavaScript", () => {
   const css = load("styles.css");
   const js = load("app.js");
   assert.match(html, /<link rel="stylesheet" href="styles\.css">/);
-  assert.match(html, /<script src="app\.js" defer><\/script>/);
+  assert.match(html, /<script src="app\.js\?v=IA2\.4" defer><\/script>/);
   for (const id of ["goalForm", "subjectForm", "gradeForm", "overallAverage", "goalStatus", "averagesTable"]) {
     assert.match(html, new RegExp(`id="${id}"`));
   }

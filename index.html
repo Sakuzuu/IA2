@@ -8,6 +8,8 @@
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="diagnostic.css?v=IA2.3">
   <link id="studyflow-auth-css" rel="stylesheet" href="auth.css?v=IA2.2">
+  <link rel="stylesheet" href="design.css?v=IA2.4">
+  <meta name="theme-color" content="#f6f4fb">
 </head>
 <body>
   <section id="studyflow-auth-root" class="auth-layout" aria-live="polite">
@@ -17,118 +19,63 @@
     <noscript><p class="auth-message is-error">Activa JavaScript para usar StudyFlow.</p></noscript>
   </section>
   <main class="shell" hidden>
-    <header class="hero">
-      <div>
-        <p class="eyebrow">STUDYFLOW</p>
-        <h1>Mi rendimiento académico</h1>
-        <p class="subtitle">Organiza tus materias, registra notas y revisa tu promedio.</p>
-      </div>
-      <div class="hero-actions"><a class="button diagnostic-entry-button" href="#diagnosticSection">Diagnóstico personalizado con IA</a><button id="themeToggle" class="button button-secondary" type="button" aria-pressed="false">🌙 Modo oscuro</button><button id="clearSession" class="button button-secondary" type="button">Limpiar sesión</button></div>
-    </header>
-    <nav class="section-nav" aria-label="Accesos rápidos">
-      <a href="#diagnosticSection" data-account-nav hidden>Diagnóstico con IA</a><a href="#workspace">Materias y notas</a><a href="#averagesSection">Promedios</a>
-      <a href="#friendsSection" data-account-nav hidden>Amigos</a><a href="#chessSection" data-account-nav hidden>Ajedrez</a><a href="#calendarSection">Calendario</a>
-    </nav>
-    <p id="cloudSyncStatus" class="cloud-sync-status" hidden role="status"></p>
-
-    <section id="diagnosticSection" class="card diagnostic-section" aria-labelledby="diagnosticTitle" hidden>
+    <a class="skip-link" href="#workspaceTitle">Ir al contenido</a>
+    <aside class="sidebar">
+      <a class="brand" href="#summary" aria-label="StudyFlow, ir al resumen"><span class="brand-mark" aria-hidden="true"><svg class="sf-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 2.6 6.4L21 12l-6.4 2.6L12 21l-2.6-6.4L3 12l6.4-2.6L12 3Z"/><path d="m20 2 .6 1.4L22 4l-1.4.6L20 6l-.6-1.4L18 4l1.4-.6L20 2Z"/></svg></span><span>studyflow<span class="brand-period">.</span></span></a>
+      <p class="sidebar-caption">TU ESPACIO</p>
+      <nav class="section-nav" aria-label="Navegación principal"><a href="#summary" aria-label="Resumen"><svg class="sf-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg><span class="nav-label">Resumen</span><span class="nav-mobile-label">Inicio</span></a>
+<a href="#diagnosticSection" aria-label="Diagnóstico IA" data-account-nav hidden><svg class="sf-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 2.6 6.4L21 12l-6.4 2.6L12 21l-2.6-6.4L3 12l6.4-2.6L12 3Z"/><path d="m20 2 .6 1.4L22 4l-1.4.6L20 6l-.6-1.4L18 4l1.4-.6L20 2Z"/></svg><span class="nav-label">Diagnóstico IA</span><span class="nav-mobile-label">IA</span></a>
+<a href="#workspace" aria-label="Materias y notas"><svg class="sf-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v15M3 4c4-1 6 0 9 2 3-2 5-3 9-2v15c-4-1-6 0-9 2-3-2-5-3-9-2V4Z"/></svg><span class="nav-label">Materias y notas</span><span class="nav-mobile-label">Materias</span></a>
+<a href="#calendarSection" aria-label="Calendario"><svg class="sf-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 11h18m-13 4h2m4 0h2"/></svg><span class="nav-label">Calendario</span><span class="nav-mobile-label">Fechas</span></a>
+<a href="#friendsSection" aria-label="Comunidad" data-account-nav hidden><svg class="sf-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 21v-2a6 6 0 0 1 12 0v2m2-16a3 3 0 0 1 0 6m1 4a5 5 0 0 1 3 5"/></svg><span class="nav-label">Comunidad</span><span class="nav-mobile-label">Amigos</span></a>
+</nav>
+      <div class="sidebar-note"><span class="sidebar-note-dot"></span><p>Un paso a la vez.<br><strong>A tu propio ritmo.</strong></p></div>
+      <span class="sidebar-footnote">Hecho para aprender mejor.</span>
+    </aside>
+    <div class="workspace-content">
+      <div class="workspace-topline"><a class="brand mobile-brand" href="#summary"><span class="brand-mark" aria-hidden="true"><svg class="sf-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 2.6 6.4L21 12l-6.4 2.6L12 21l-2.6-6.4L3 12l6.4-2.6L12 3Z"/><path d="m20 2 .6 1.4L22 4l-1.4.6L20 6l-.6-1.4L18 4l1.4-.6L20 2Z"/></svg></span><span>studyflow<span class="brand-period">.</span></span></a><span class="workspace-date" id="workspaceDate"></span><span class="workspace-label">TU ESPACIO DE ESTUDIO</span></div>
+      <header class="hero">
+        <div><p class="eyebrow">MENOS RUIDO, MÁS FOCO</p><h1 id="workspaceTitle" tabindex="-1">Tu estudio, en orden.</h1><p id="workspaceSubtitle" class="subtitle">Un vistazo a tu progreso y un siguiente paso claro.</p></div>
+        <div class="hero-actions"><details class="account-menu"><summary aria-label="Abrir menú de cuenta"><span class="account-avatar" id="accountInitial" aria-hidden="true">S</span><span id="accountName">Mi espacio</span><svg class="sf-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 10 4 4 4-4"/></svg></summary><div class="account-menu-content"><button id="themeToggle" class="button button-secondary" type="button" aria-pressed="false">Modo oscuro</button><button id="clearSession" class="button button-secondary" type="button">Limpiar sesión</button></div></details></div>
+      </header>
+      <p id="cloudSyncStatus" class="cloud-sync-status" hidden role="status"></p>
+      <div data-workspace-view="diagnostic" hidden><section id="diagnosticSection" class="card diagnostic-section" aria-labelledby="diagnosticTitle" hidden>
       <div class="section-title-row">
-        <div><p class="eyebrow">APRENDE CON EVIDENCIA</p><h2 id="diagnosticTitle">Diagnóstico personalizado con IA</h2><p class="muted">Configura tu práctica, comprueba tus respuestas y entiende tus errores.</p></div>
+        <div><p class="eyebrow">TU ESPACIO DE PRÁCTICA</p><h2 id="diagnosticTitle">Diagnóstico personalizado con IA</h2><p class="muted">Un diagnóstico basado en tus respuestas y en las fotos de tu procedimiento.</p></div>
         <span class="pill">Cálculo · Derivadas</span>
       </div>
       <p id="diagnosticStatus" class="diagnostic-status" role="status" hidden></p>
       <button id="diagnosticRetry" class="button button-secondary" type="button" hidden>Volver a cargar diagnóstico</button>
       <div id="diagnosticView"><p class="muted">Preparando tu diagnóstico…</p></div>
-    </section>
-
-    <section id="summary" class="grid summary-grid" aria-labelledby="summary-title">
+    </section></div>
+      <div data-workspace-view="home">
+        <section class="focus-card" aria-labelledby="focusTitle">
+          <div class="focus-copy"><span class="feature-label"><svg class="sf-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 2.6 6.4L21 12l-6.4 2.6L12 21l-2.6-6.4L3 12l6.4-2.6L12 3Z"/><path d="m20 2 .6 1.4L22 4l-1.4.6L20 6l-.6-1.4L18 4l1.4-.6L20 2Z"/></svg> TU DIAGNÓSTICO CON IA</span><h2 id="focusTitle">Entiende mejor.<br><em>Avanza a tu ritmo.</em></h2><p>Descubre dónde te trabas y cómo avanzar, a partir de tus respuestas y las fotos de tus pasos.</p><a class="button diagnostic-entry-button" href="#diagnosticSection" data-account-nav hidden>Empezar mi diagnóstico</a><span class="focus-caption">Cálculo · A tu nivel · Desde 10 minutos</span></div>
+          <div class="focus-art" aria-hidden="true"><div class="focus-orbit orbit-one"></div><div class="focus-orbit orbit-two"></div><div class="focus-sphere sphere-one"></div><div class="focus-sphere sphere-two"></div><div class="art-note"><span class="art-note-icon"><svg class="sf-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 2.6 6.4L21 12l-6.4 2.6L12 21l-2.6-6.4L3 12l6.4-2.6L12 3Z"/><path d="m20 2 .6 1.4L22 4l-1.4.6L20 6l-.6-1.4L18 4l1.4-.6L20 2Z"/></svg></span><div><span>Tu siguiente paso</span><strong>Aprender de tus pasos</strong></div></div><span class="art-caption">CADA PASO TE ACERCA</span></div>
+        </section>
+        <div class="section-caption"><h2>Así vas</h2><span id="overviewSubjectCount">0 materias</span></div>
+        <section id="summary" class="grid summary-grid" aria-labelledby="summary-title">
       <article class="card metric-card">
-        <div class="card-heading"><span id="summary-title">Promedio general</span><span class="icon">Σ</span></div>
+        <div class="card-heading"><span id="summary-title">Promedio general</span><span class="metric-dot" aria-hidden="true"></span></div>
         <p id="overallAverage" class="metric">—</p>
         <p id="gradeCount" class="muted">Sin notas registradas</p>
       </article>
       <article class="card metric-card">
-        <div class="card-heading"><span>Meta elegida</span><span class="icon">◎</span></div>
+        <div class="card-heading"><span>Tu meta</span><span class="metric-dot is-mint" aria-hidden="true"></span></div>
         <p id="goalDisplay" class="metric">70/100</p>
-      <p class="muted">Meta actual</p>
+      <button class="text-action" type="button" data-open-dialog="goalDialog">Ajustar meta</button>
       </article>
       <article id="goalStatus" class="card status-card status-neutral" aria-live="polite">
-        <div class="card-heading"><span>Estado</span><span class="icon">!</span></div>
-        <p id="statusTitle" class="status-title">Añade una nota para empezar.</p>
-        <p id="statusText" class="muted">El aviso aparecerá automáticamente cuando haya un promedio que comparar.</p>
+        <div class="card-heading"><span>Estado</span><span class="metric-dot is-peach" aria-hidden="true"></span></div>
+        <p id="statusTitle" class="status-title">Tu siguiente paso</p>
+        <p id="statusText" class="muted">Registra una nota para conocer tu punto de partida.</p>
       </article>
     </section>
-
-    <section class="card" aria-labelledby="goal-section-title">
+        <div class="home-grid"><section id="averagesSection" class="card results-section" aria-labelledby="averages-title">
       <div class="section-title-row">
         <div>
-          <h2 id="goal-section-title">Meta de promedio</h2>
-        </div>
-        <span class="pill">Durante esta sesión</span>
-      </div>
-      <form id="goalForm" class="inline-form">
-        <label for="goal">Promedio mínimo</label>
-        <div class="input-action">
-          <input id="goal" name="goal" type="number" min="0" max="100" step="0.1" value="70" required>
-          <span>/ 100</span>
-          <button class="button" type="submit">Guardar meta</button>
-        </div>
-      </form>
-      <p id="goalError" class="form-error" role="alert" hidden></p>
-    </section>
-
-    <section id="workspace" class="grid workspace-grid">
-      <article class="card" aria-labelledby="subjects-title">
-        <div class="section-title-row">
-          <div>
-            <h2 id="subjects-title">Materias</h2>
-          </div>
-          <span id="subjectCount" class="pill">0</span>
-        </div>
-        <form id="subjectForm" class="stack-form">
-          <label for="subjectName">Nombre de la materia</label>
-          <div class="input-action">
-            <input id="subjectName" name="subjectName" type="text" maxlength="60" placeholder="Ej. Cálculo" required>
-            <button class="button" type="submit">Agregar</button>
-          </div>
-        </form>
-        <p id="subjectError" class="form-error" role="alert" hidden></p>
-        <div id="subjectsList" class="list" aria-live="polite"></div>
-      </article>
-
-      <article class="card" aria-labelledby="grades-title">
-        <div class="section-title-row">
-          <div>
-            <h2 id="grades-title">Notas</h2>
-          </div>
-          <span id="noteCount" class="pill">0</span>
-        </div>
-        <form id="gradeForm" class="stack-form">
-          <label for="gradeSubject">Materia</label>
-          <select id="gradeSubject" name="gradeSubject" required></select>
-          <label for="gradeValue">Nota</label>
-          <div class="input-action">
-            <input id="gradeValue" name="gradeValue" type="number" min="0" max="100" step="0.01" placeholder="0–100" required disabled>
-            <button id="addGrade" class="button" type="submit" disabled>Agregar nota</button>
-          </div>
-          <label for="gradeDate">Fecha</label>
-          <input id="gradeDate" name="gradeDate" type="date" required>
-          <label for="academicYear">Año académico</label>
-          <input id="academicYear" name="academicYear" type="text" minlength="9" maxlength="9" pattern="[0-9]{4}-[0-9]{4}" placeholder="2026-2027" aria-describedby="academicYearHelp" required>
-          <small id="academicYearHelp" class="muted">Usa el período académico de tu institución, por ejemplo 2026-2027.</small>
-          <label for="gradeLabel">Descripción <span class="muted">(opcional)</span></label>
-          <input id="gradeLabel" name="gradeLabel" type="text" maxlength="60" placeholder="Ej. Parcial 1">
-        </form>
-        <p id="gradeError" class="form-error" role="alert" hidden></p>
-        <div id="gradesList" class="list" aria-live="polite"></div>
-      </article>
-    </section>
-
-    <section id="averagesSection" class="card results-section" aria-labelledby="averages-title">
-      <div class="section-title-row">
-        <div>
-          <h2 id="averages-title">Promedio por materia</h2>
-        </div>
+          <p class="eyebrow">EL PANORAMA COMPLETO</p><h2 id="averages-title">Tus materias, de un vistazo</h2>
+        </div><a class="text-action" href="#workspace">Ver materias</a>
       </div>
       <div id="averagesTable" class="table-wrap" aria-live="polite"></div>
       <details class="secondary-report">
@@ -136,16 +83,35 @@
         <p class="muted">Según las notas de cada período.</p>
         <div id="annualAveragesTable" class="table-wrap" aria-live="polite"></div>
       </details>
-    </section>
-
-
-
-
-    <section id="friendsSection" class="card friends-section" aria-labelledby="friends-title" hidden>
+    </section><section class="card recent-card" aria-labelledby="recentTitle"><div class="section-title-row"><div><p class="eyebrow">PASO A PASO</p><h2 id="recentTitle">Últimas notas</h2></div><button class="icon-button" type="button" data-open-dialog="gradeDialog" aria-label="Registrar una nota">+</button></div><div id="homeRecentGrades"></div></section></div>
+      </div>
+      <div data-workspace-view="academic" hidden>
+        <div class="view-toolbar"><div><h2>Materias y notas</h2><p class="muted">Registra lo que vas aprendiendo.</p></div><button class="button" type="button" data-open-dialog="gradeDialog">Registrar nota</button></div>
+        <section id="workspace" class="grid workspace-grid">
+          <article class="card" aria-labelledby="subjects-title"><div class="section-title-row"><div><p class="eyebrow">TU BASE</p><h2 id="subjects-title">Mis materias <span id="subjectCount" class="count-label">0</span></h2></div><button class="text-action" type="button" data-open-dialog="subjectDialog">Añadir materia</button></div><div id="subjectsList" class="list" aria-live="polite"></div></article>
+          <article class="card" aria-labelledby="grades-title"><div class="section-title-row"><div><p class="eyebrow">TUS AVANCES</p><h2 id="grades-title">Notas registradas</h2></div><span id="noteCount" class="pill">0</span></div><div id="gradesList" class="list" aria-live="polite"></div></article>
+        </section>
+      </div>
+      <div data-workspace-view="calendar" hidden><section id="calendarSection" class="card calendar-card" aria-labelledby="calendar-heading">
+  <div class="section-title-row">
+        <div><p class="eyebrow">CALENDARIO</p><h2 id="calendar-heading">Calendario de notas</h2><p class="muted">Revisa tus notas por fecha.</p></div>
+    <input id="calendarMonth" type="month" aria-label="Mes del calendario">
+  </div>
+  <div class="calendar-toolbar">
+    <button id="calendarPrevious" class="button button-secondary" type="button">Anterior</button>
+    <h3 id="calendarTitle"></h3>
+    <button id="calendarNext" class="button button-secondary" type="button">Siguiente</button>
+  </div>
+  <div id="calendar" aria-live="polite"></div>
+  <div id="calendarDetails" aria-live="polite"></div>
+</section></div>
+      <div data-workspace-view="community" hidden>
+        <nav class="community-tabs" aria-label="Opciones de comunidad"><a href="#friendsSection" aria-current="page">Amigos</a><a href="#chessSection">Ajedrez</a></nav>
+        <div data-community-view="friends"><section id="friendsSection" class="card friends-section" aria-labelledby="friends-title" hidden>
       <div class="section-title-row">
         <div>
-          <p class="eyebrow">COMUNIDAD</p>
-          <h2 id="friends-title">Amigos e intercambio de promedios</h2>
+          
+          <h2 id="friends-title">Tu círculo de estudio</h2>
         </div>
         <span class="pill">Tú controlas lo que compartes</span>
       </div>
@@ -186,12 +152,9 @@
           <div id="sharedAveragesTable" class="table-wrap" aria-live="polite"></div>
         </article>
       </div>
-    </section>
-
-    
-    <section id="chessSection" class="card chess-section" aria-labelledby="chess-title" tabindex="-1" hidden>
+    </section></div><div data-community-view="chess" hidden><section id="chessSection" class="card chess-section" aria-labelledby="chess-title" tabindex="-1" hidden>
       <div class="section-title-row">
-        <div><p class="eyebrow">RETO ENTRE AMIGOS</p><h2 id="chess-title">Ajedrez, Papucoins y fondos</h2>
+        <div><p class="eyebrow">RETO ENTRE AMIGOS</p><h2 id="chess-title">Una pausa para pensar</h2>
         <p class="muted">Invita a un amigo: cada victoria suma 10 Papucoins para tus fondos.</p></div>
         <div class="chess-score-pill"><span aria-hidden="true">♟</span><div><strong id="chessPoints">0</strong><small>Papucoins disponibles</small></div></div>
       </div>
@@ -210,10 +173,10 @@
             <div class="chess-panel-heading"><h3 id="chess-games-title">Mis partidas</h3><button id="chessRefresh" class="button button-secondary" type="button">Actualizar</button></div>
             <div id="chessGames" class="chess-games-list" aria-live="polite"></div>
           </article>
-          <article class="chess-panel" aria-labelledby="chess-shop-title">
+          <details class="chess-panel chess-shop-disclosure"><summary>Personalizar mi espacio</summary>
             <div class="chess-panel-heading"><div><h3 id="chess-shop-title">Tienda de fondos</h3></div></div>
             <div id="chessShop" class="chess-shop-list" aria-live="polite"></div>
-          </article>
+          </details>
         </div>
         <article class="chess-panel chess-play-panel" aria-labelledby="chess-board-title">
           <div class="chess-panel-heading"><div><h3 id="chessBoardTitle">Selecciona una partida</h3><p id="chessBoardStatus" class="muted">Acepta una invitación o abre una partida activa.</p></div></div>
@@ -224,33 +187,54 @@
           <p class="chess-rules-note">Las jugadas se validan en el servidor. Cada victoria por jaque mate o rendición suma 10 Papucoins; los empates no dan Papucoins.</p>
         </article>
       </div>
-    </section>
-
-    <section id="calendarSection" class="card calendar-card" aria-labelledby="calendar-heading">
-  <div class="section-title-row">
-        <div><p class="eyebrow">CALENDARIO</p><h2 id="calendar-heading">Calendario de notas</h2><p class="muted">Revisa tus notas por fecha.</p></div>
-    <input id="calendarMonth" type="month" aria-label="Mes del calendario">
-  </div>
-  <div class="calendar-toolbar">
-    <button id="calendarPrevious" class="button button-secondary" type="button">← Anterior</button>
-    <h3 id="calendarTitle"></h3>
-    <button id="calendarNext" class="button button-secondary" type="button">Siguiente →</button>
-  </div>
-  <div id="calendar" aria-live="polite"></div>
-  <div id="calendarDetails" aria-live="polite"></div>
-</section>
-    <footer><p>StudyFlow · Tus datos están disponibles en tu cuenta.</p></footer>
+    </section></div>
+      </div>
+      <footer><p>StudyFlow <span>·</span> Un espacio para avanzar a tu ritmo.</p><span>Tus datos, en tu cuenta.</span></footer>
+    </div>
+    <dialog id="subjectDialog" class="sf-dialog" aria-labelledby="subjectDialogTitle"><button class="dialog-close" type="button" data-close-dialog aria-label="Cerrar">×</button><p class="eyebrow">UNA NUEVA META</p><h2 id="subjectDialogTitle">Añadir una materia</h2><p class="muted">Empieza con el nombre. Las notas vienen después.</p><form id="subjectForm" class="stack-form">
+          <label for="subjectName">Nombre de la materia</label>
+          <div class="input-action">
+            <input id="subjectName" name="subjectName" type="text" maxlength="60" placeholder="Ej. Cálculo" required>
+            <button class="button" type="submit">Guardar materia</button>
+          </div>
+        </form><p id="subjectError" class="form-error" role="alert" hidden></p></dialog>
+    <dialog id="gradeDialog" class="sf-dialog" aria-labelledby="gradeDialogTitle"><button class="dialog-close" type="button" data-close-dialog aria-label="Cerrar">×</button><p class="eyebrow">UN PASO MÁS</p><h2 id="gradeDialogTitle">Registrar una nota</h2><p class="muted">Tu resumen se actualizará al guardarla.</p><form id="gradeForm" class="stack-form">
+          <label for="gradeSubject">Materia</label>
+          <select id="gradeSubject" name="gradeSubject" required></select>
+          <label for="gradeValue">Nota</label>
+          <div class="input-action">
+            <input id="gradeValue" name="gradeValue" type="number" min="0" max="100" step="0.01" placeholder="0–100" required disabled>
+            
+          </div>
+          <label for="gradeDate">Fecha</label>
+          <input id="gradeDate" name="gradeDate" type="date" required>
+          <label for="academicYear">Año académico</label>
+          <input id="academicYear" name="academicYear" type="text" minlength="9" maxlength="9" pattern="[0-9]{4}-[0-9]{4}" placeholder="2026-2027" aria-describedby="academicYearHelp" required>
+          <small id="academicYearHelp" class="muted">Usa el período académico de tu institución, por ejemplo 2026-2027.</small>
+          <label for="gradeLabel">Descripción <span class="muted">(opcional)</span></label>
+          <input id="gradeLabel" name="gradeLabel" type="text" maxlength="60" placeholder="Ej. Parcial 1">
+        <button id="addGrade" class="button" type="submit" disabled>Guardar nota</button></form><p id="gradeError" class="form-error" role="alert" hidden></p></dialog>
+    <dialog id="goalDialog" class="sf-dialog" aria-labelledby="goal-section-title"><button class="dialog-close" type="button" data-close-dialog aria-label="Cerrar">×</button><p class="eyebrow">TU PROPIO RITMO</p><h2 id="goal-section-title">¿Cuál es tu meta?</h2><p class="muted">La usaremos para comparar tus promedios. Puedes cambiarla cuando quieras.</p><form id="goalForm" class="inline-form">
+        <label for="goal">Promedio mínimo</label>
+        <div class="input-action">
+          <input id="goal" name="goal" type="number" min="0" max="100" step="0.1" value="70" required>
+          <span>/ 100</span>
+          <button class="button" type="submit">Guardar meta</button>
+        </div>
+      </form><p id="goalError" class="form-error" role="alert" hidden></p><p class="dialog-footnote">Esta meta se aplica durante la sesión actual.</p></dialog>
+    <p id="workspaceNotice" class="workspace-notice" role="status" hidden></p>
   </main>
-  <script src="app.js" defer></script>
+  <script src="app.js?v=IA2.4" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0" defer></script>
   <script src="supabase-config.js" defer></script>
   <script src="diagnostic-photos.js?v=IA2.3" defer></script>
   <script src="diagnostic-report.js?v=IA2.3" defer></script>
-  <script src="diagnostic.js?v=IA2.3" defer></script>
+  <script src="diagnostic.js?v=IA2.4" defer></script>
   <script src="academic-data.js" defer></script>
+  <script src="workspace.js?v=IA2.4" defer></script>
   <script src="friends.js" defer></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js" defer></script>
   <script src="chess-ui.js" defer></script>
-  <script src="auth.js?v=IA2.3" defer></script>
+  <script src="auth.js?v=IA2.4" defer></script>
 </body>
 </html>

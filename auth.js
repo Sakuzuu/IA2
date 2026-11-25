@@ -106,6 +106,7 @@
     let accountAppOpenFor = null;
     function showAuth() {
       accountAppOpenFor = null;
+      win.StudyFlowWorkspace?.closeDialogs?.();
       view.hidden = false;
       app.hidden = true;
       app.setAttribute("aria-hidden", "true");
@@ -116,6 +117,7 @@
       app.hidden = false;
       app.removeAttribute("aria-hidden");
       app.dataset.accountMode = mode;
+      win.StudyFlowWorkspace?.refresh?.();
     }
     function setCloudSyncStatus(message, kind) {
       let status = doc.getElementById("cloudSyncStatus");
@@ -149,14 +151,19 @@
     const client = sdk.createClient(config.url.trim(), config.publishableKey.trim(), { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
     const service = createService(client), redirectTo = win.location ? win.location.href.split(/[?#]/)[0] : "";
     let recoveryMode = Boolean(win.location && isPasswordRecoveryUrl(win.location.href)), activeUserId = null, changeToken = 0;
-    let currentView = "login";
+    let currentView = "login", diagnosticUserId = null;
 
     function destroyDiagnosticUI() {
       if (win.StudyFlowDiagnosticController && typeof win.StudyFlowDiagnosticController.destroy === "function") win.StudyFlowDiagnosticController.destroy();
       win.StudyFlowDiagnosticController = null;
+      diagnosticUserId = null;
     }
 
     function initializeDiagnosticUI() {
+      if (diagnosticUserId === activeUserId && win.StudyFlowDiagnosticController) {
+        doc.querySelectorAll('a[data-account-nav][href="#diagnosticSection"]').forEach(link => { link.hidden = false; });
+        return;
+      }
       destroyDiagnosticUI();
       const section = doc.getElementById("diagnosticSection");
       if (!section) return;
@@ -167,6 +174,7 @@
       try {
         if (typeof win.StudyFlowDiagnostic?.mount !== "function") throw new Error("diagnostic-module-unavailable");
         win.StudyFlowDiagnosticController = win.StudyFlowDiagnostic.mount({ document: doc, client, userId: activeUserId });
+        diagnosticUserId = activeUserId;
       } catch (_) {
         section.hidden = false;
         if (status) {
@@ -182,8 +190,7 @@
           };
         }
       }
-      const link = doc.querySelector('a[data-account-nav][href="#diagnosticSection"]');
-      if (link) link.hidden = false;
+      doc.querySelectorAll('a[data-account-nav][href="#diagnosticSection"]').forEach(link => { link.hidden = false; });
       if (win.location?.hash === "#diagnosticSection" && typeof section.scrollIntoView === "function") section.scrollIntoView({ block: "start" });
     }
 
@@ -200,7 +207,7 @@
     }
 
     function diagnosticEntry(buttonMarkup, needsLogin) {
-      return `<aside class="auth-diagnostic-entry" aria-label="Diagnóstico personalizado con IA"><p class="eyebrow">CÁLCULO · DERIVADAS</p><h2>Diagnóstico personalizado con IA</h2><p>Elige los temas y el tiempo. Muestra tus pasos con fotos o texto. Al terminar, recibirás un diagnóstico de IA con errores concretos y un plan de mejora.</p>${buttonMarkup}<small class="auth-small">${needsLogin ? "Inicia sesión para guardar tu diagnóstico y tus análisis." : "Tus respuestas y análisis se guardan en tu cuenta."}</small></aside>`;
+      return `<aside class="auth-diagnostic-entry" aria-label="Diagnóstico personalizado con IA"><p class="eyebrow">CÁLCULO · DERIVADAS</p><h2>Diagnóstico personalizado con IA</h2><p>Practica cálculo con fotos o texto y recibe un plan para mejorar tus pasos.</p>${buttonMarkup}<small class="auth-small">${needsLogin ? "Inicia sesión para guardar tu diagnóstico y tus análisis." : "Tus respuestas y análisis se guardan en tu cuenta."}</small></aside>`;
     }
 
     function renderAuth(message, kind, viewName) {
@@ -216,10 +223,8 @@
       const diagnosticPromo = !recoveryMode && currentView !== "forgot"
         ? diagnosticEntry('<button class="button" type="button" data-action="diagnostic">Abrir diagnóstico personalizado</button>', true)
         : "";
-      const chessPromo = !recoveryMode && currentView !== "forgot"
-        ? '<aside class="auth-game-promo"><span class="eyebrow">RETO ENTRE AMIGOS</span><strong>Ajedrez en tiempo real</strong><p>Juega con amigos, gana 10 Papucoins y desbloquea fondos.</p></aside>'
-        : "";
-      view.innerHTML = `<article class="auth-card"><p class="eyebrow">STUDYFLOW · CUENTAS</p><h1>${recoveryMode ? "Restablecer contraseña" : currentView === "register" ? "Crea tu cuenta" : currentView === "forgot" ? "Recupera tu cuenta" : "Bienvenido a StudyFlow"}</h1><p class="auth-muted">${recoveryMode ? "Elige una nueva contraseña segura." : "Inicia sesión o crea una cuenta."}</p>${alert}${diagnosticPromo}${forms}${chessPromo}<p class="auth-small">Nunca compartas tu contraseña. Tus notas se sincronizan al entrar.</p></article>`;
+      const accessTitle = recoveryMode ? "Restablecer contraseña" : currentView === "register" ? "Empieza a tu ritmo" : currentView === "forgot" ? "Recupera tu cuenta" : "Qué bueno verte.";
+      view.innerHTML = `<div class="auth-scene"><aside class="auth-story"><a class="brand" href="/" aria-label="StudyFlow"><span class="brand-mark" aria-hidden="true">✧</span><span>studyflow<span class="brand-period">.</span></span></a><h2>Haz espacio<br>para <em>aprender.</em></h2><p>Tus materias, tu progreso y una forma más clara de entender tus errores.</p><div class="auth-story-visual" aria-hidden="true"><div class="focus-sphere sphere-one"></div><div class="art-note"><span class="art-note-icon">✧</span><div><span>A tu propio ritmo</span><strong>Cada paso cuenta.</strong></div></div></div><span class="auth-story-foot">Un poco de foco, todos los días.</span></aside><article class="auth-card"><p class="eyebrow">TU ESPACIO TE ESPERA</p><h1>${accessTitle}</h1><p class="auth-muted">${recoveryMode ? "Elige una nueva contraseña segura." : currentView === "register" ? "Crea tu cuenta y reúne tu estudio en un solo lugar." : currentView === "forgot" ? "Te ayudaremos a volver a tu espacio." : "Entra y continúa donde lo dejaste."}</p>${alert}${forms}${diagnosticPromo}<p class="auth-small">Tus notas y tu progreso se guardan en tu cuenta.</p></article></div>`;
       view.querySelectorAll("[data-action]").forEach(button => button.addEventListener("click", () => {
         const action = button.dataset.action;
         if (action === "login" || action === "register") renderAuth("", "", action);
@@ -246,14 +251,14 @@
       const clearButton = doc.getElementById("clearSession");
       if (clearButton) clearButton.hidden = true;
       let tools = doc.getElementById("studyflow-account-tools");
-      if (!tools) { tools = doc.createElement("div"); tools.id = "studyflow-account-tools"; tools.className = "auth-account-tools"; const actions = app.querySelector(".hero-actions"); if (actions) actions.appendChild(tools); }
-      tools.innerHTML = `<span class="auth-user-label">@${escapeHtml(profile.username)}</span><button id="auth-chess-link" class="button button-secondary" type="button">Ir a Ajedrez</button><button id="auth-logout-from-app" class="button button-secondary" type="button">Cerrar sesión</button>`;
-      const chessLink = doc.getElementById("auth-chess-link");
-      if (chessLink) chessLink.addEventListener("click", () => {
-        const chessSection = doc.getElementById("chessSection");
-        if (!chessSection || chessSection.hidden) return;
-        if (typeof chessSection.scrollIntoView === "function") chessSection.scrollIntoView({ behavior: "smooth", block: "start" });
-        if (typeof chessSection.focus === "function") chessSection.focus({ preventScroll: true });
+      if (!tools) { tools = doc.createElement("div"); tools.id = "studyflow-account-tools"; tools.className = "auth-account-tools"; app.querySelector(".account-menu-content")?.appendChild(tools); }
+      tools.innerHTML = `<span class="auth-user-label">@${escapeHtml(profile.username)}</span><button id="auth-open-profile" class="button button-secondary" type="button">Mi cuenta y privacidad</button><button id="auth-logout-from-app" class="button button-secondary" type="button">Cerrar sesión</button>`;
+      const accountName = doc.getElementById("accountName"), accountInitial = doc.getElementById("accountInitial");
+      if (accountName) accountName.textContent = (profile.display_name || profile.username || "Mi cuenta").split(" ")[0];
+      if (accountInitial) accountInitial.textContent = (profile.display_name || profile.username || "S").slice(0,1).toUpperCase();
+      doc.getElementById("auth-open-profile").addEventListener("click", async () => {
+        const session = await client.auth.getSession();
+        if (session.data?.session?.user?.id === activeUserId) showProfile(profile, session.data.session.user);
       });
       doc.getElementById("auth-logout-from-app").addEventListener("click", handleSignOut);
       initializeDiagnosticUI();
@@ -269,7 +274,7 @@
         setCloudSyncStatus("No se pudo inicializar la sincronización académica. Recarga la página.", "error");
       }
       if (activeUserId !== openingUserId || app.hidden) return;
-      if (win.StudyFlowFriends) {
+      if (win.StudyFlowFriends && !win.StudyFlowFriendsController) {
         try {
           destroyFriendsUI();
           win.StudyFlowFriendsController = win.StudyFlowFriends.mount({
@@ -289,7 +294,7 @@
           }
         }
       }
-      if (win.StudyFlowChess) {
+      if (win.StudyFlowChess && !win.StudyFlowChessController) {
         try {
           destroyChessUI();
           win.StudyFlowChessController = win.StudyFlowChess.mount({
@@ -314,7 +319,7 @@
       accountAppOpenFor = null;
       showAuth();
       const sharingStatus = profile.share_academic_averages ? "Ahora está activado." : "Está desactivado; puedes activarlo cuando quieras.";
-      view.innerHTML = `<article class="auth-card auth-profile-card"><p class="eyebrow">STUDYFLOW · PERFIL</p><h1>¡Hola, ${escapeHtml(profile.display_name || "estudiante")}!</h1><p class="auth-muted">Tus notas y amigos están listos.</p>${diagnosticEntry('<button id="auth-enter-diagnostic" class="button" type="button">Configurar mi diagnóstico</button>', false)}<div class="auth-profile-summary"><span class="auth-avatar" aria-hidden="true">${escapeHtml((profile.display_name || profile.username || "S").slice(0,1).toUpperCase())}</span><div><strong>${escapeHtml(profile.display_name)}</strong><p>@${escapeHtml(profile.username)}</p><small>${escapeHtml(user.email || "")}</small></div></div><label class="auth-share-toggle" for="auth-share-averages"><input id="auth-share-averages" type="checkbox" ${profile.share_academic_averages ? "checked" : ""}><span><strong>Compartir mis promedios</strong><small>Solo amigos aceptados verán tus promedios; tus notas individuales no se comparten. ${sharingStatus}</small></span></label><p id="auth-profile-message" class="auth-message" hidden role="status"></p><button id="auth-enter-app" class="button" type="button">Abrir StudyFlow</button><button id="auth-sign-out" class="button button-secondary" type="button">Cerrar sesión</button></article>`;
+      view.innerHTML = `<article class="auth-card auth-profile-card"><p class="eyebrow">STUDYFLOW · PERFIL</p><h1>Tu cuenta, a tu manera.</h1><p class="auth-muted">Gestiona tu perfil y elige qué compartes.</p>${diagnosticEntry('<button id="auth-enter-diagnostic" class="button" type="button">Configurar mi diagnóstico</button>', false)}<div class="auth-profile-summary"><span class="auth-avatar" aria-hidden="true">${escapeHtml((profile.display_name || profile.username || "S").slice(0,1).toUpperCase())}</span><div><strong>${escapeHtml(profile.display_name)}</strong><p>@${escapeHtml(profile.username)}</p><small>${escapeHtml(user.email || "")}</small></div></div><label class="auth-share-toggle" for="auth-share-averages"><input id="auth-share-averages" type="checkbox" ${profile.share_academic_averages ? "checked" : ""}><span><strong>Compartir mis promedios</strong><small>Solo amigos aceptados verán tus promedios; tus notas individuales no se comparten. ${sharingStatus}</small></span></label><p id="auth-profile-message" class="auth-message" hidden role="status"></p><button id="auth-enter-app" class="button" type="button">Volver a StudyFlow</button><button id="auth-sign-out" class="button button-secondary" type="button">Cerrar sesión</button></article>`;
       doc.getElementById("auth-enter-app").addEventListener("click", () => revealApp(profile));
       doc.getElementById("auth-enter-diagnostic").addEventListener("click", () => {
         win.location.hash = "diagnosticSection";
@@ -364,8 +369,7 @@
       if (token !== changeToken) return;
       if (result.error || !result.data) { showAuth(); renderAuth(result.error ? friendlyError(result.error) : "Tu cuenta existe, pero el perfil no aparece. Ejecuta supabase/schema.sql.", "error", "login"); return; }
       recoveryMode = false;
-      if (win.location?.hash === "#diagnosticSection") void revealApp(result.data);
-      else showProfile(result.data, user);
+      void revealApp(result.data);
     }
     async function handleSignOut() {
       const result = await service.signOut();

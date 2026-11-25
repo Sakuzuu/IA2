@@ -111,13 +111,14 @@ test("la configuración no contiene credenciales y la guía explica el setup", (
   assert.match(guide, /Redirect URLs/);
 });
 
-test("la pantalla de acceso destaca el ajedrez y ofrece un acceso claro a la app", () => {
+test("el acceso se centra en entrar y la privacidad está en el menú de cuenta", () => {
   const source = fs.readFileSync(path.join(repoRoot, "auth.js"), "utf8");
-  assert.match(source, /Ajedrez en tiempo real/);
-  assert.match(source, /Juega con amigos, gana 10 Papucoins/);
-  assert.match(source, /Abrir StudyFlow/);
-  assert.match(source, /auth-chess-link/);
-  assert.match(source, /chessSection\.scrollIntoView/);
+  const html = fs.readFileSync(path.join(repoRoot, "index.html"), "utf8");
+  assert.match(source, /auth-scene/);
+  assert.match(source, /auth-open-profile/);
+  assert.match(source, /Mi cuenta y privacidad/);
+  assert.match(html, /href="#chessSection"/);
+  assert.match(html, /data-workspace-view="community"/);
 });
 
 test("la vista de acceso carga antes que la app y el inicio evita mostrar ambas a la vez", () => {
@@ -125,7 +126,7 @@ test("la vista de acceso carga antes que la app y el inicio evita mostrar ambas 
   const css = fs.readFileSync(path.join(repoRoot, "styles.css"), "utf8");
   const source = fs.readFileSync(path.join(repoRoot, "auth.js"), "utf8");
   assert.match(html, /<link id="studyflow-auth-css" rel="stylesheet" href="auth\.css\?v=IA2\.2">/);
-  assert.match(html, /<script src="auth\.js\?v=IA2\.3" defer><\/script>/);
+  assert.match(html, /<script src="auth\.js\?v=IA2\.4" defer><\/script>/);
   assert.match(html, /<section id="studyflow-auth-root"[\s\S]*?<\/section>\s*<main class="shell" hidden>/);
   assert.match(css, /\[hidden\]\s*\{\s*display:\s*none\s*!important;/);
   assert.match(source, /function showAuth\(\)[\s\S]*?view\.hidden = false;\s*app\.hidden = true;/);

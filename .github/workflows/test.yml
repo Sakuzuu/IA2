@@ -35,6 +35,7 @@ jobs:
       - name: Check JavaScript syntax
         run: |
           node --check app.js
+          node --check workspace.js
           node --check auth.js
           node --check academic-data.js
           node --check friends.js
