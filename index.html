@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="diagnostic.css?v=IA2.3">
   <link id="studyflow-auth-css" rel="stylesheet" href="auth.css?v=IA2.2">
   <link rel="stylesheet" href="design.css?v=IA2.4">
+  <link rel="stylesheet" href="chess.css?v=EFF">
   <meta name="theme-color" content="#f6f4fb">
 </head>
 <body>
@@ -153,38 +154,64 @@
         </article>
       </div>
     </section></div><div data-community-view="chess" hidden><section id="chessSection" class="card chess-section" aria-labelledby="chess-title" tabindex="-1" hidden>
-      <div class="section-title-row">
-        <div><p class="eyebrow">RETO ENTRE AMIGOS</p><h2 id="chess-title">Una pausa para pensar</h2>
-        <p class="muted">Invita a un amigo: cada victoria suma 10 Papucoins para tus fondos.</p></div>
-        <div class="chess-score-pill"><span aria-hidden="true">♟</span><div><strong id="chessPoints">0</strong><small>Papucoins disponibles</small></div></div>
+      <div class="section-title-row chess-header">
+        <div class="chess-heading">
+          <span class="chess-heading-mark" aria-hidden="true">♞</span>
+          <div><h2 id="chess-title">Ajedrez</h2><p class="muted">Entrena contra la máquina o reta a tus amigos.</p></div>
+        </div>
+        <div id="chessWallet" class="chess-score-pill" hidden><span aria-hidden="true">♟</span><div><strong id="chessPoints">0</strong><small>Papucoins</small></div></div>
+      </div>
+      <div id="chessModes" class="chess-modes" role="group" aria-label="Modo de juego">
+        <button type="button" data-chess-mode="solo" aria-pressed="true">Contra la máquina</button>
+        <button type="button" data-chess-mode="online" aria-pressed="false">Con amigos</button>
       </div>
       <p id="chessMessage" class="chess-message" role="status" hidden></p>
       <div class="chess-layout">
         <div class="chess-side-column">
-          <article class="chess-panel" aria-labelledby="chess-invite-title">
-            <h3 id="chess-invite-title">Invitar a jugar</h3>
-            <p class="muted">Juega con amigos confirmados. <a href="#friendsSection">Agrega o acepta amigos</a>.</p>
-            <form id="chessInviteForm" class="chess-invite-form"><label for="chessInviteFriend">Elige un amigo</label>
-              <select id="chessInviteFriend" name="friend" required><option value="">Cargando amigos…</option></select>
-              <button class="button" type="submit">Enviar invitación</button>
-            </form>
-          </article>
-          <article class="chess-panel" aria-labelledby="chess-games-title">
-            <div class="chess-panel-heading"><h3 id="chess-games-title">Mis partidas</h3><button id="chessRefresh" class="button button-secondary" type="button">Actualizar</button></div>
-            <div id="chessGames" class="chess-games-list" aria-live="polite"></div>
-          </article>
-          <details class="chess-panel chess-shop-disclosure"><summary>Personalizar mi espacio</summary>
-            <div class="chess-panel-heading"><div><h3 id="chess-shop-title">Tienda de fondos</h3></div></div>
-            <div id="chessShop" class="chess-shop-list" aria-live="polite"></div>
-          </details>
+          <form id="chessSoloForm" class="chess-panel chess-solo-form">
+            <fieldset>
+              <legend>Dificultad</legend>
+              <div class="chess-levels">
+                <label><input type="radio" name="difficulty" value="low"><span>Bajo</span></label>
+                <label><input type="radio" name="difficulty" value="medium" checked><span>Medio</span></label>
+                <label><input type="radio" name="difficulty" value="hard"><span>Difícil</span></label>
+              </div>
+            </fieldset>
+            <button class="button" type="submit">Nueva partida</button>
+            <p class="muted">Juegas con blancas. Las partidas de práctica no dan Papucoins.</p>
+          </form>
+          <div id="chessOnlinePanels" class="chess-side-column" hidden>
+            <article class="chess-panel" aria-labelledby="chess-invite-title">
+              <h3 id="chess-invite-title">Invitar a jugar</h3>
+              <p class="muted">Juega con amigos confirmados. <a href="#friendsSection">Agrega o acepta amigos</a>.</p>
+              <form id="chessInviteForm" class="chess-invite-form"><label for="chessInviteFriend">Elige un amigo</label>
+                <select id="chessInviteFriend" name="friend" required><option value="">Cargando amigos…</option></select>
+                <button class="button" type="submit">Enviar invitación</button>
+              </form>
+            </article>
+            <article class="chess-panel" aria-labelledby="chess-games-title">
+              <div class="chess-panel-heading"><h3 id="chess-games-title">Mis partidas</h3><button id="chessRefresh" class="button button-secondary" type="button">Actualizar</button></div>
+              <div id="chessGames" class="chess-games-list" aria-live="polite"></div>
+            </article>
+            <details class="chess-panel chess-shop-disclosure"><summary>Personalizar mi espacio</summary>
+              <div class="chess-panel-heading"><div><h3 id="chess-shop-title">Tienda de fondos</h3></div></div>
+              <div id="chessShop" class="chess-shop-list" aria-live="polite"></div>
+              <p class="chess-rules-note">Cada victoria por jaque mate o rendición suma 10 Papucoins.</p>
+            </details>
+          </div>
         </div>
-        <article class="chess-panel chess-play-panel" aria-labelledby="chess-board-title">
-          <div class="chess-panel-heading"><div><h3 id="chessBoardTitle">Selecciona una partida</h3><p id="chessBoardStatus" class="muted">Acepta una invitación o abre una partida activa.</p></div></div>
-          <div id="chessBoard" class="chess-board-container" aria-live="polite"><p class="empty">Tu tablero aparecerá aquí cuando abras una partida.</p></div>
+        <article class="chess-panel chess-play-panel" aria-labelledby="chessBoardTitle">
+          <div class="chess-panel-heading chess-board-heading">
+            <div><h3 id="chessBoardTitle">Contra la máquina</h3><p id="chessBoardStatus" class="chess-board-status" role="status">Elige la dificultad e inicia una partida.</p></div>
+            <button id="chessBotRetry" class="button button-secondary" type="button" hidden>Reintentar</button>
+          </div>
+          <div id="chessBoard" class="chess-board-container"></div>
           <div id="chessPromotion" class="chess-promotion" hidden aria-label="Elige la pieza de promoción"></div>
-          <div class="chess-play-actions"><button id="chessResign" class="button button-secondary" type="button" disabled>Rendirse</button></div>
-          <div class="chess-history-wrap"><h4>Historial de jugadas</h4><div id="chessMoveHistory"><p class="muted">La partida todavía no tiene jugadas.</p></div></div>
-          <p class="chess-rules-note">Las jugadas se validan en el servidor. Cada victoria por jaque mate o rendición suma 10 Papucoins; los empates no dan Papucoins.</p>
+          <div class="chess-play-actions"><button id="chessResign" class="button button-secondary" type="button" hidden disabled>Rendirse</button></div>
+          <details id="chessHistory" class="chess-history" hidden>
+            <summary>Historial de jugadas</summary>
+            <div id="chessMoveHistory" class="chess-history-wrap"></div>
+          </details>
         </article>
       </div>
     </section></div>
@@ -233,8 +260,8 @@
   <script src="academic-data.js" defer></script>
   <script src="workspace.js?v=IA2.4" defer></script>
   <script src="friends.js" defer></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js" defer></script>
-  <script src="chess-ui.js" defer></script>
+  <script src="vendor/chess.js?v=1.4.0" defer></script>
+  <script src="chess-ui.js?v=EFF" defer></script>
   <script src="auth.js?v=IA2.4" defer></script>
 </body>
 </html>

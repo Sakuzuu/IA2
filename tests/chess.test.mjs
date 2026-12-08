@@ -2,12 +2,14 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import test from "node:test";
+import vm from "node:vm";
 import { createRequire } from "node:module";
 import { Chess } from "chess.js";
 import { START_FEN, parseUci, replayMoves, inspectPosition, applyLegalMove } from "../supabase/functions/chess-api/chess-rules.mjs";
 
 const require = createRequire(import.meta.url);
 const ChessUI = require("../chess-ui.js");
+const { chooseMove } = require("../chess-bot.js");
 const root = path.resolve(new URL("..", import.meta.url).pathname);
 const read = file => fs.readFileSync(path.join(root, file), "utf8");
 
@@ -169,7 +171,7 @@ test("la página carga la biblioteca, la sección y el controlador antes de aute
   for (const id of ["chessSection", "chessPoints", "chessMessage", "chessInviteForm", "chessInviteFriend", "chessGames", "chessBoard", "chessPromotion", "chessShop", "chessResign"]) {
     assert.ok(html.includes('id="' + id + '"'), "Falta #" + id);
   }
-  assert.match(html, /chess\.min\.js" defer><\/script>\s*<script src="chess-ui\.js" defer><\/script>\s*<script src="auth\.js\?v=[^"]+" defer>/);
+  assert.match(html, /vendor\/chess\.js\?v=[^"]+" defer><\/script>\s*<script src="chess-ui\.js\?v=[^"]+" defer><\/script>\s*<script src="auth\.js\?v=[^"]+" defer>/);
   assert.match(html, /10 Papucoins/);
   assert.match(html, /href="#friendsSection">Agrega o acepta amigos<\/a>/);
   assert.match(html, /id="chessSection"[^>]*tabindex="-1"/);
@@ -181,3 +183,60 @@ test("la página carga la biblioteca, la sección y el controlador antes de aute
   assert.match(css, /--chess-page-bg/);
 });
 
+
+test("cada dificultad devuelve una jugada legal y deja intacta la posición de búsqueda", () => {
+  for (const difficulty of ["low", "medium", "hard"]) {
+    const chess = new Chess();
+    chess.move("e4");
+    for (let turn = 0; turn < 3 && !chess.isGameOver(); turn++) {
+      const fen = chess.fen();
+      const history = chess.history();
+      const move = chooseMove(chess, difficulty, () => 0.4);
+      assert.equal(chess.fen(), fen);
+      assert.deepEqual(chess.history(), history);
+      assert.doesNotThrow(() => chess.move(move));
+      if (!chess.isGameOver()) chess.move(chess.moves()[0]);
+    }
+  }
+});
+
+test("el modo bajo varía sus jugadas y el difícil encuentra el mate", () => {
+  const chess = new Chess();
+  chess.move("e4");
+  assert.notEqual(chooseMove(chess, "low", () => 0).lan, chooseMove(chess, "low", () => 0.999).lan);
+  const mate = new Chess();
+  ["f3", "e5", "g4"].forEach(move => mate.move(move));
+  assert.equal(chooseMove(mate, "hard").san, "Qh4#");
+});
+
+test("la máquina detecta las tablas y puede elegir una promoción", () => {
+  const repeated = new Chess();
+  ["Nf3", "Nf6", "Ng1", "Ng8", "Nf3", "Nf6", "Ng1", "Ng8"].forEach(move => repeated.move(move));
+  assert.equal(chooseMove(repeated, "medium"), null);
+  assert.equal(chooseMove(new Chess("7k/5Q2/6K1/8/8/8/8/8 b - - 0 1"), "hard"), null);
+  const promotion = new Chess("8/8/8/8/8/5k2/7p/5K2 b - - 0 1");
+  const move = chooseMove(promotion, "hard");
+  assert.equal(move.from, "h2");
+  assert.equal(move.to, "h1");
+  assert.match(move.san, /^h1=[RQ]#$/);
+});
+
+test("el tablero muestra la última jugada y orienta las partidas con negras", () => {
+  const chess = new Chess();
+  chess.move("e4");
+  const board = ChessUI.renderBoard(chess, { color: "b", lastMove: "e2e4" });
+  assert.equal(board.match(/data-chess-square="([^"]+)"/)[1], "h1");
+  assert.match(board, /is-last-move" type="button" data-chess-square="e2"/);
+  assert.match(board, /is-last-move" type="button" data-chess-square="e4"/);
+});
+
+test("el Worker carga la biblioteca local y responde con coordenadas de una jugada legal", () => {
+  let result;
+  const worker = vm.createContext({ postMessage: move => { result = move; } });
+  worker.self = worker;
+  worker.importScripts = url => vm.runInContext(read(url.split("?")[0]), worker);
+  vm.runInContext(read("chess-bot.js"), worker);
+  worker.onmessage({ data: { history: ["e4", "e5", "Nf3"], difficulty: "medium" } });
+  const chess = replayMoves(Chess, ["e2e4", "e7e5", "g1f3"]);
+  assert.doesNotThrow(() => chess.move(result));
+});

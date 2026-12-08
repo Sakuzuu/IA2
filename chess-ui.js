@@ -7,6 +7,7 @@
 
   const PIECES = { k: "♚", q: "♛", r: "♜", b: "♝", n: "♞", p: "♟︎", K: "♔", Q: "♕", R: "♖", B: "♗", N: "♘", P: "♙" };
   const PROMOTIONS = [{ id: "q", label: "Dama", glyph: "♕" }, { id: "r", label: "Torre", glyph: "♖" }, { id: "b", label: "Alfil", glyph: "♗" }, { id: "n", label: "Caballo", glyph: "♘" }];
+  const DIFFICULTIES = { low: "Bajo", medium: "Medio", hard: "Difícil" };
   const BACKGROUND_PATTERN = /^[a-z][a-z0-9_]{1,30}$/;
 
   function escapeHtml(value) {
@@ -36,19 +37,25 @@
   }
   function renderBoard(chess, options = {}) {
     const board = chess.board();
+    const flipped = options.color === "b";
+    const ranks = flipped ? board.slice().reverse() : board;
+    const lastMove = options.lastMove || "";
     const selected = options.selected || "";
     const targets = new Set(options.targets || []);
     const interactive = Boolean(options.interactive);
-    return '<div class="chess-board" role="group" aria-label="Tablero de ajedrez">' + board.map((row, rankIndex) =>
-      row.map((piece, fileIndex) => {
-        const square = piece && piece.square ? piece.square : "abcdefgh"[fileIndex] + (8 - rankIndex);
+    return '<div class="chess-board" role="group" aria-label="Tablero de ajedrez">' + ranks.map((row, rankIndex) =>
+      (flipped ? row.slice().reverse() : row).map((piece, fileIndex) => {
+        const square = "abcdefgh"[flipped ? 7 - fileIndex : fileIndex] + (flipped ? rankIndex + 1 : 8 - rankIndex);
         const pieceChar = piece ? PIECES[piece.color === "w" ? piece.type.toUpperCase() : piece.type] || "" : "";
         const tone = ((rankIndex + fileIndex) % 2 === 0) ? "light" : "dark";
-        const classes = ["chess-square", "chess-square-" + tone, selected === square ? "is-selected" : "", targets.has(square) ? "is-target" : ""].filter(Boolean).join(" ");
+        const classes = ["chess-square", "chess-square-" + tone, selected === square ? "is-selected" : "", targets.has(square) ? "is-target" : "",
+          lastMove.slice(0, 2) === square || lastMove.slice(2, 4) === square ? "is-last-move" : "",
+          options.inCheck && piece?.type === "k" && piece.color === chess.turn() ? "is-in-check" : ""
+        ].filter(Boolean).join(" ");
         const fileLabel = rankIndex === 7 ? '<span class="chess-file-label" aria-hidden="true">' + square[0] + "</span>" : "";
         const rankLabel = fileIndex === 0 ? '<span class="chess-rank-label" aria-hidden="true">' + square[1] + "</span>" : "";
         const aria = piece ? (piece.color === "w" ? "Blancas " : "Negras ") + ({ p: "peón", n: "caballo", b: "alfil", r: "torre", q: "dama", k: "rey" }[piece.type]) + ", " + square : "Casilla vacía " + square;
-        return '<button class="' + classes + '" type="button" data-chess-square="' + square + '" aria-label="' + escapeHtml(aria) + '"' + (interactive ? "" : " disabled") + ">" +
+        return '<button class="' + classes + '" type="button" data-chess-square="' + square + '" aria-label="' + escapeHtml(aria) + '" aria-pressed="' + (selected === square) + '"' + (interactive ? "" : " disabled") + ">" +
           rankLabel + '<span class="chess-piece chess-piece-' + (piece ? piece.color === "w" ? "white" : "black" : "empty") + '">' + pieceChar + "</span>" + fileLabel + "</button>";
       }).join("")
     ).join("") + "</div>";
@@ -95,15 +102,19 @@
     const userId = String(opts.userId || "");
     const ChessCtor = opts.Chess || root.Chess;
     if (!doc || !client || !userId || typeof ChessCtor !== "function") throw new TypeError("Se necesita una sesión, Supabase y el motor de ajedrez para iniciar esta sección.");
-    const ids = ["chessSection", "chessPoints", "chessMessage", "chessInviteForm", "chessInviteFriend", "chessGames", "chessRefresh", "chessBoardTitle", "chessBoardStatus", "chessBoard", "chessPromotion", "chessMoveHistory", "chessResign", "chessShop"];
+    const ids = ["chessSection", "chessPoints", "chessMessage", "chessInviteForm", "chessInviteFriend", "chessGames", "chessRefresh", "chessBoardTitle", "chessBoardStatus", "chessBoard", "chessPromotion", "chessMoveHistory", "chessResign", "chessShop",
+      "chessModes", "chessSoloForm", "chessOnlinePanels", "chessHistory", "chessBotRetry", "chessWallet"];
     const el = {};
     ids.forEach(id => { el[id] = doc.getElementById(id); });
     if (ids.some(id => !el[id])) throw new Error("Faltan elementos de la interfaz de ajedrez.");
     const state = { wallet: { points: 0, active_background: "classic" }, backgrounds: [], purchases: [], games: [], friends: [],
-      selectedGameId: null, selectedSquare: "", pendingPromotion: null, busy: false, destroyed: false };
+      mode: "solo", solo: null, selectedGameId: null, selectedSquare: "", pendingPromotion: null, busy: false, destroyed: false };
     const listeners = [];
     let channel = null;
     let themeObserver = null;
+    let botWorker = null;
+    let botTimeout;
+    const createWorker = opts.createWorker || (() => new root.Worker("chess-bot.js?v=EFF"));
 
     function bind(target, type, fn) {
       target.addEventListener(type, fn);
@@ -111,7 +122,7 @@
     }
     function message(text, kind = "") {
       el.chessMessage.textContent = text || "";
-      el.chessMessage.hidden = !text;
+      el.chessMessage.hidden = !text || state.mode !== "online";
       el.chessMessage.className = "chess-message" + (kind ? " is-" + kind : "");
     }
     async function invoke(body) {
@@ -148,44 +159,71 @@
     function renderGamesList() {
       el.chessGames.innerHTML = renderGames(state.games, userId, state.selectedGameId);
     }
+    function soloStatus(game) {
+      if (!game) return "Elige la dificultad e inicia una partida.";
+      if (game.resigned) return "Te rendiste. Ganó la máquina.";
+      const chess = game.chess;
+      if (chess.isCheckmate()) return chess.turn() === "b" ? "¡Ganaste por jaque mate!" : "La máquina ganó por jaque mate.";
+      if (chess.isStalemate()) return "Tablas por rey ahogado.";
+      if (chess.isThreefoldRepetition()) return "Tablas por triple repetición.";
+      if (chess.isInsufficientMaterial()) return "Tablas por falta de material.";
+      if (chess.isDrawByFiftyMoves()) return "Tablas por la regla de los 50 movimientos.";
+      if (game.error) return "La máquina no pudo responder.";
+      if (chess.turn() === "b") return "La máquina está pensando…";
+      return chess.isCheck() ? "Tu turno · Jaque" : "Tu turno · Blancas";
+    }
     function renderSelectedGame() {
-      const game = getSelectedGame();
-      if (!game) {
+      const solo = state.mode === "solo";
+      const game = solo ? state.solo : getSelectedGame();
+      const chess = solo ? game?.chess || new ChessCtor() : game ? new ChessCtor(game.fen) : null;
+      const active = solo ? Boolean(game && !game.resigned && !chess.isGameOver()) : game?.status === "active";
+      const yourTurn = active && (solo ? chess.turn() === "w" : game.current_turn === userId);
+      const canPlay = yourTurn && (solo || !state.busy);
+      el.chessBotRetry.hidden = !(solo && active && game.error);
+      el.chessBoardStatus.dataset.state = el.chessBotRetry.hidden ? "" : "error";
+      el.chessResign.hidden = !active;
+      el.chessResign.disabled = !active || (!solo && !canPlay);
+      el.chessHistory.hidden = !game;
+      let history = [];
+      if (solo) {
+        el.chessBoardTitle.textContent = game ? "Contra la máquina · " + DIFFICULTIES[game.difficulty] : "Contra la máquina";
+        el.chessBoardStatus.textContent = soloStatus(game);
+        history = game ? chess.history({ verbose: true }) : [];
+      } else if (game) {
+        const opponent = game.opponent?.display_name || game.opponent?.username || "tu amigo";
+        el.chessBoardTitle.textContent = "Contra " + opponent;
+        const winnerName = game.winner?.display_name || game.winner?.username;
+        let status = active ? (yourTurn ? "Tu turno" : "Turno del rival") :
+          winnerName ? (game.winner_id === userId ? "¡Ganaste! Recibiste 10 Papucoins." : "Ganó " + winnerName + ".") :
+          "Empate. Esta partida no entrega Papucoins.";
+        if (active && chess.isCheck()) status += " · Jaque";
+        el.chessBoardStatus.textContent = status;
+        history = uciToSan(ChessCtor, game.moves);
+      } else {
         el.chessBoardTitle.textContent = "Selecciona una partida";
         el.chessBoardStatus.textContent = "Acepta una invitación o abre una partida activa.";
+      }
+      if (chess) {
+        const recent = solo ? history.at(-1) : null;
+        const previousSquare = doc.activeElement?.dataset.chessSquare;
+        const targets = state.selectedSquare ? chess.moves({ square: state.selectedSquare, verbose: true }).map(move => move.to) : [];
+        el.chessBoard.innerHTML = renderBoard(chess, {
+          selected: state.selectedSquare, targets, interactive: canPlay && !state.pendingPromotion,
+          color: solo ? "w" : game.player_color, inCheck: active && chess.isCheck(),
+          lastMove: recent ? recent.from + recent.to : !solo ? game.moves?.at(-1) : ""
+        });
+        if (previousSquare && canPlay && !state.pendingPromotion) {
+          el.chessBoard.querySelector('[data-chess-square="' + previousSquare + '"]')?.focus({ preventScroll: true });
+        }
+      } else {
         el.chessBoard.innerHTML = '<p class="empty">Tu tablero aparecerá aquí cuando abras una partida.</p>';
-        el.chessPromotion.hidden = true;
-        el.chessResign.disabled = true;
-        el.chessMoveHistory.innerHTML = "";
-        return;
       }
-      el.chessBoardTitle.textContent = "Contra " + (game.opponent && (game.opponent.display_name || game.opponent.username) || "tu amigo");
-      const active = game.status === "active";
-      const yourTurn = active && game.current_turn === userId;
-      const winnerName = game.winner && (game.winner.display_name || game.winner.username);
-      let status = active ? (yourTurn ? "Tu turno" : "Turno del rival") : game.status === "pending" ? "Esperando respuesta a la invitación" :
-        game.status === "declined" ? "Invitación cerrada" : winnerName ? (game.winner_id === userId ? "¡Ganaste! Recibiste 10 Papucoins." : "Ganó " + winnerName + ".") : "Empate. Esta partida no entrega Papucoins.";
-      if (active && game.fen) {
-        try {
-          const chess = new ChessCtor(game.fen);
-          const inCheck = typeof chess.isCheck === "function" ? chess.isCheck() : chess.in_check();
-          if (inCheck) status += " · Jaque";
-        } catch (_) {}
-      }
-      el.chessBoardStatus.textContent = status;
-      const chess = new ChessCtor(game.fen);
-      const canPlay = yourTurn && !state.busy;
-      const legal = state.selectedSquare ? chess.moves({ square: state.selectedSquare, verbose: true }) : [];
-      const targets = legal.map(move => move.to);
-      el.chessBoard.innerHTML = renderBoard(chess, { selected: state.selectedSquare, targets, interactive: canPlay });
-      el.chessResign.disabled = !active || !canPlay || state.busy;
       el.chessPromotion.hidden = !state.pendingPromotion;
       if (state.pendingPromotion) {
         el.chessPromotion.innerHTML = '<span>Elige qué pieza quieres para la promoción:</span>' + PROMOTIONS.map(item =>
           '<button class="button button-secondary chess-promotion-choice" type="button" data-promotion="' + item.id + '"><span aria-hidden="true">' + item.glyph + '</span> ' + item.label + "</button>"
         ).join("") + '<button class="text-button" type="button" data-promotion="cancel">Cancelar</button>';
       } else el.chessPromotion.innerHTML = "";
-      const history = uciToSan(ChessCtor, game.moves || []);
       const pairs = [];
       for (let i = 0; i < history.length; i += 2) pairs.push({ no: i / 2 + 1, white: history[i] && history[i].san, black: history[i + 1] && history[i + 1].san });
       el.chessMoveHistory.innerHTML = pairs.length
@@ -198,6 +236,14 @@
       syncBackground();
     }
     function renderAll() {
+      const solo = state.mode === "solo";
+      el.chessSoloForm.hidden = !solo;
+      el.chessOnlinePanels.hidden = solo;
+      el.chessWallet.hidden = solo;
+      el.chessMessage.hidden = solo || !el.chessMessage.textContent;
+      el.chessModes.querySelectorAll("[data-chess-mode]").forEach(button => {
+        button.setAttribute("aria-pressed", String(button.dataset.chessMode === state.mode));
+      });
       renderInviteFriends();
       renderGamesList();
       renderSelectedGame();
@@ -207,6 +253,7 @@
       if (state.destroyed) return;
       try {
         const data = await invoke({ action: "load" });
+        if (state.destroyed) return;
         if (!data || !data.wallet) throw new Error("No se recibió el estado de tu cuenta.");
         state.wallet = data.wallet;
         state.backgrounds = data.backgrounds || [];
@@ -218,10 +265,11 @@
           if (!prior || prior.status === "pending" || prior.status === "declined") state.selectedGameId = null;
         }
         if (state.selectedGameId && !state.games.some(game => game.id === state.selectedGameId)) state.selectedGameId = null;
-        renderAll();
+        if (state.mode === "online") renderAll();
+        else renderShopUI();
         if (!quiet) message("Partidas, Papucoins y fondos sincronizados.", "success");
       } catch (error) {
-        message(errorMessage(error), "error");
+        if (!state.destroyed) message(errorMessage(error), "error");
       }
     }
     async function runAction(fn, successText) {
@@ -231,14 +279,14 @@
       try {
         const result = await fn();
         await refresh(true);
-        message(successText || (result && result.message) || "Cambios guardados.", "success");
+        if (!state.destroyed) message(successText || (result && result.message) || "Cambios guardados.", "success");
         return result;
       } catch (error) {
         await refresh(true);
-        message(errorMessage(error), "error");
+        if (!state.destroyed) message(errorMessage(error), "error");
       } finally {
         state.busy = false;
-        renderAll();
+        if (!state.destroyed) renderAll();
       }
     }
     async function submitInvite(event) {
@@ -252,7 +300,7 @@
       if (!button || !button.dataset || !button.dataset.chessAction || !button.dataset.gameId) return;
       const action = button.dataset.chessAction, gameId = button.dataset.gameId;
       const game = state.games.find(item => item.id === gameId);
-      if (!game) return;
+      if (!game || state.mode !== "online") return;
       if (action === "open") {
         state.selectedGameId = gameId; state.selectedSquare = ""; state.pendingPromotion = null; renderAll(); message("", "");
       } else if (action === "accept" || action === "decline") {
@@ -267,11 +315,10 @@
     }
     async function squareClick(event) {
       const button = event.target && event.target.closest ? event.target.closest("[data-chess-square]") : event.target;
-      if (!button || !button.dataset || !button.dataset.chessSquare || state.busy || state.pendingPromotion) return;
+      if (!button || !button.dataset.chessSquare || button.disabled || state.pendingPromotion) return;
       const game = getSelectedGame();
-      if (!game || game.status !== "active" || game.current_turn !== userId) return;
       const square = button.dataset.chessSquare;
-      const chess = new ChessCtor(game.fen);
+      const chess = state.mode === "solo" ? state.solo.chess : new ChessCtor(game.fen);
       if (state.selectedSquare) {
         const legal = chess.moves({ square: state.selectedSquare, verbose: true }).filter(move => move.to === square);
         if (legal.length) {
@@ -279,6 +326,7 @@
           if (promotion.length) {
             state.pendingPromotion = { from: state.selectedSquare, to: square };
             renderSelectedGame();
+            el.chessPromotion.querySelector("button")?.focus();
             return;
           }
           await sendMove(state.selectedSquare, square, null);
@@ -301,6 +349,13 @@
       await sendMove(move.from, move.to, choice);
     }
     async function sendMove(from, to, promotion) {
+      if (state.mode === "solo") {
+        state.selectedSquare = "";
+        state.solo.chess.move({ from, to, ...(promotion ? { promotion } : {}) });
+        renderSelectedGame();
+        requestBotMove();
+        return;
+      }
       const game = getSelectedGame();
       if (!game) return;
       state.selectedSquare = "";
@@ -310,9 +365,19 @@
       }), "Jugada registrada.");
     }
     async function resign() {
+      const confirmAction = typeof opts.confirm === "function" ? opts.confirm : (root.confirm || (() => true));
+      if (state.mode === "solo") {
+        const solo = state.solo;
+        if (!solo || solo.resigned || solo.chess.isGameOver() || !confirmAction("¿Quieres rendirte ante la máquina?")) return;
+        stopBot();
+        solo.resigned = true;
+        state.selectedSquare = "";
+        state.pendingPromotion = null;
+        renderSelectedGame();
+        return;
+      }
       const game = getSelectedGame();
       if (!game || game.status !== "active") return;
-      const confirmAction = typeof opts.confirm === "function" ? opts.confirm : (root.confirm || (() => true));
       if (!confirmAction("¿Seguro que quieres rendirte? Tu amigo ganará y recibirá 10 Papucoins.")) return;
       await runAction(() => invoke({ action: "resign", game_id: game.id, expected_revision: game.revision }), "Partida finalizada.");
     }
@@ -325,6 +390,64 @@
         action === "buy" ? "Fondo comprado y activado." : "Fondo activado.");
     }
 
+    function stopBot() {
+      root.clearTimeout(botTimeout);
+      botWorker?.terminate();
+      botWorker = null;
+    }
+    function requestBotMove() {
+      const game = state.solo;
+      if (!game || game.resigned || game.chess.turn() !== "b" || game.chess.isGameOver() || botWorker) return;
+      if (game.error) {
+        game.error = false;
+        if (state.mode === "solo") renderSelectedGame();
+      }
+      let worker;
+      function finish(move) {
+        if (state.destroyed || state.solo !== game || (worker && worker !== botWorker)) return;
+        stopBot();
+        try {
+          if (!move) throw new Error("No se encontró una jugada.");
+          game.chess.move(move);
+        } catch (_) {
+          game.error = true;
+        }
+        if (state.mode === "solo") renderSelectedGame();
+      }
+      try {
+        worker = createWorker();
+        botWorker = worker;
+        worker.onmessage = event => finish(event.data);
+        worker.onerror = () => finish(null);
+        botTimeout = root.setTimeout(() => finish(null), 5000);
+        worker.postMessage({ history: game.chess.history(), difficulty: game.difficulty });
+      } catch (_) {
+        finish(null);
+      }
+    }
+    function startSolo(event) {
+      event.preventDefault();
+      const difficulty = el.chessSoloForm.elements.difficulty.value;
+      if (!Object.hasOwn(DIFFICULTIES, difficulty)) return;
+      stopBot();
+      state.solo = { difficulty, chess: new ChessCtor(), resigned: false, error: false };
+      state.selectedSquare = "";
+      state.pendingPromotion = null;
+      el.chessHistory.open = false;
+      renderSelectedGame();
+    }
+    function changeMode(event) {
+      const mode = event.target.closest("[data-chess-mode]")?.dataset.chessMode;
+      if (!mode || state.mode === mode) return;
+      state.mode = mode;
+      state.selectedSquare = "";
+      state.pendingPromotion = null;
+      renderAll();
+    }
+
+    bind(el.chessModes, "click", changeMode);
+    bind(el.chessSoloForm, "submit", startSolo);
+    bind(el.chessBotRetry, "click", requestBotMove);
     bind(el.chessInviteForm, "submit", submitInvite);
     bind(el.chessGames, "click", handleGameAction);
     bind(el.chessBoard, "click", squareClick);
@@ -342,12 +465,14 @@
         .on("postgres_changes", { event: "*", schema: "public", table: "chess_games" }, () => refresh(true))
         .subscribe();
     }
+    renderAll();
     const ready = refresh(true);
     return {
       state, ready, refresh, invoke,
       destroy: function () {
         if (state.destroyed) return;
         state.destroyed = true;
+        stopBot();
         listeners.forEach(remove => remove());
         if (themeObserver) themeObserver.disconnect();
         if (channel && client.removeChannel) client.removeChannel(channel);
